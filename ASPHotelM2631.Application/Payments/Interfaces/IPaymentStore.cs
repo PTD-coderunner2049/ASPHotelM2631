@@ -12,4 +12,5 @@ public interface IPaymentStore
     Task<PaymentResultDto?> GetResultAsync(string txnRef);
 
     Task<IReadOnlyList<PaymentDto>?> ListAsync(string userId, string bookingCode);
+    Task<BookingConfirmation?> GetConfirmationAsync(string txnRef);
 }

@@ -17,14 +17,36 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             .FirstOrDefaultAsync();
         if (b is null) return (StartCode.NotFound, null, "Không tìm thấy đặt phòng.");
 
-        if (b.Status != BookingStatus.Held || b.HoldExpiresAt is null || b.HoldExpiresAt <= nowUtc.AddMinutes(1))
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+
+        // Serialize payment-session creation per booking so concurrent requests
+        // cannot both create a payable checkout session.
+        await db.Database.SqlQuery<int>(
+            $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE BookingId = {b.Id}")
+            .SingleAsync();
+
+        var currentBooking = await db.Bookings.AsNoTracking()
+            .Where(x => x.Id == b.Id)
+            .Select(x => new { x.Status, x.HoldExpiresAt, x.TotalAmount })
+            .SingleAsync();
+
+        if (currentBooking.Status != BookingStatus.Held
+            || currentBooking.HoldExpiresAt is null
+            || currentBooking.HoldExpiresAt <= nowUtc.AddMinutes(1))
             return (StartCode.NotPayable, null,
                 "Đặt phòng không ở trạng thái chờ thanh toán hoặc sắp hết hạn giữ chỗ.");
+
+        var hasExistingPayment = await db.Payments.AnyAsync(p =>
+            p.BookingId == b.Id
+            && (p.Status == "Pending" || p.Status == "Succeeded" || p.Status == "PaidNeedsRefund"));
+        if (hasExistingPayment)
+            return (StartCode.NotPayable, null,
+                "Đã tồn tại giao dịch thanh toán cho đặt phòng này.");
 
         var payment = new Payment
         {
             BookingId = b.Id,
-            Amount = b.TotalAmount,
+            Amount = currentBooking.TotalAmount,
             Method = "Card",
             TxnRef = $"{bookingCode}P{Guid.NewGuid():N}",
             Status = "Pending",
@@ -32,9 +54,10 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
         };
         db.Payments.Add(payment);
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
 
         return (StartCode.Ok,
-            new PendingPayment(bookingCode, payment.TxnRef, payment.Amount, b.HoldExpiresAt.Value), null);
+            new PendingPayment(bookingCode, payment.TxnRef, payment.Amount, currentBooking.HoldExpiresAt.Value), null);
     }
 
     public async Task<ApplyCode> ApplyAsync(GatewayResult r, DateTime now)
@@ -111,4 +134,23 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             .Select(p => new PaymentDto(p.TxnRef, p.Method, p.Status, p.Amount, p.CreatedAt, p.PaidAt))
             .ToListAsync();
     }
+
+    public async Task<BookingConfirmation?> GetConfirmationAsync(string txnRef)
+{
+    var x = await (
+        from p in db.Payments
+        join g in db.Guests on p.Booking.GuestId equals g.GuestId
+        join u in db.Users on g.UserId equals u.Id
+        where p.TxnRef == txnRef
+        select new
+        {
+            u.Email, p.Booking.Code, p.Booking.CheckInDate,
+            p.Booking.CheckOutDate, p.Booking.TotalAmount
+        }).AsNoTracking().FirstOrDefaultAsync();
+
+    if (x is null || string.IsNullOrWhiteSpace(x.Email)) return null;
+
+    return new BookingConfirmation(x.Email, x.Code,
+        $"{x.CheckInDate:dd/MM/yyyy}", $"{x.CheckOutDate:dd/MM/yyyy}", x.TotalAmount);
+}
 }

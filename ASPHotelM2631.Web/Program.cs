@@ -10,6 +10,7 @@ using ASPHotelM2631.Infrastructure.Identity.Accounts;
 using ASPHotelM2631.Infrastructure.Identity.EmailVerification;
 using ASPHotelM2631.Infrastructure.Identity.EmailVerification.Senders;
 using ASPHotelM2631.Infrastructure.Identity.Tokens;
+using ASPHotelM2631.Infrastructure.EmailVerification.Confirmation;
 using ASPHotelM2631.Infrastructure.Persistence;
 using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using ASPHotelM2631.Infrastructure.Persistence.Rooms;
@@ -141,6 +142,7 @@ public class Program
         // Payment services
         builder.Services.AddScoped<IPaymentStore, PaymentStore>();
         builder.Services.AddScoped<IPaymentGateway, StripeGateway>();
+        builder.Services.AddScoped<IBookingEmailSender, SmtpBookingEmailSender>();
         builder.Services.AddScoped<IPaymentService, PaymentService>();
 
         // Limit public search requests by client IP (default: 60 requests per minute).

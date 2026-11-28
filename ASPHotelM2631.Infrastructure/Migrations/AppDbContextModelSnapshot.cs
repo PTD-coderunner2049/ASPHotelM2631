@@ -171,6 +171,9 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("GatewayRef")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -180,8 +183,22 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<DateTime>("PaidAt")
+                    b.Property<DateTime?>("PaidAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponseCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TxnRef")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -191,6 +208,13 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.HasKey("PaymentId");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("GatewayRef")
+                        .IsUnique()
+                        .HasFilter("[GatewayRef] IS NOT NULL");
+
+                    b.HasIndex("TxnRef")
+                        .IsUnique();
 
                     b.ToTable("Payments", t =>
                         {

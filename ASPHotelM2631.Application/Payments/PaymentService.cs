@@ -1,6 +1,6 @@
 namespace ASPHotelM2631.Application.Payments;
 
-public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway) : IPaymentService
+public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway, IBookingEmailSender emails) : IPaymentService
 {
     public async Task<StartOutcome> StartAsync(string userId, string bookingCode)
     {
@@ -23,14 +23,22 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway)
     public Task<IReadOnlyList<PaymentDto>?> ListAsync(string userId, string bookingCode) =>
         store.ListAsync(userId, bookingCode);
 
-    public async Task<PaymentResultDto?> HandleReturnAsync(string sessionId)
+public async Task<PaymentResultDto?> HandleReturnAsync(string sessionId)
+{
+    var result = await gateway.GetResultAsync(sessionId);
+    if (result is null) return null;
+
+    var applied = await store.ApplyAsync(result, DateTime.UtcNow);
+    var dto = await store.GetResultAsync(result.TxnRef);
+
+    // Handled chỉ xảy ra một lần, nên F5 trang return không gửi lại mail
+    if (applied == ApplyCode.Handled
+        && dto is { PaymentStatus: "Succeeded", BookingStatus: "Confirmed" })
     {
-        var result = await gateway.GetResultAsync(sessionId);
-        if (result is null) return null;
-
-        var applyCode = await store.ApplyAsync(result, DateTime.UtcNow);
-        if (applyCode is not (ApplyCode.Handled or ApplyCode.AlreadyProcessed)) return null;
-
-        return await store.GetResultAsync(result.TxnRef);
+        var info = await store.GetConfirmationAsync(result.TxnRef);
+        if (info is not null) await emails.SendConfirmationAsync(info);
     }
+
+    return dto;
+}
 }
