@@ -7,11 +7,14 @@ Module xác thực: đăng ký (`POST /api/users`), đăng nhập (`POST /api/se
 phân quyền theo 6 vai trò (`/api/customer|reception|housekeeping|accounting|manager|admin`), JWT, HTTPS.
 Giao diện hiện chỉ có Home/Privacy (template MVC); sẽ mở rộng khi có màn hình đăng nhập/đặt phòng.
 
+Nhánh `feature/stripe-payments` có thêm kiểm thử OTP, tìm và xem phòng, đặt/hủy phòng, phân quyền theo chủ booking và quy trình thanh toán. Bảng Excel nằm ở [tests/ApiTestCases.xlsx](../../tests/ApiTestCases.xlsx). Mã case trong Excel khớp với ID của xUnit và báo cáo.
+
 ## 2. Các tầng test (mỗi tầng một suite)
 | Suite | Project | Kiểm tra gì | Cần gì để chạy | Chạy ở CI |
 |---|---|---|---|---|
 | Unit | `ASPHotelM2631.Tests.Unit` | Luật nghiệp vụ (`IdentifierRules`, `AuthenticationService`, `RoleNames`, `JwtTokenService`) với fake viết tay | Không | Có |
 | Api | `ASPHotelM2631.Tests.Api` | Toàn bộ pipeline thật (Identity, JWT, middleware, controller) in-process qua HTTP; gồm redirect/HSTS | Không (DB InMemory) | Có |
+| SqlApi | `ASPHotelM2631.Tests.Api` | API phòng, booking và thanh toán qua SQL Server, kèm test migration và seed | SQL Server LocalDB hoặc `HOTEL_TEST_SQL` | Chạy riêng |
 | Live | `LiveHttpsTests` (trong Tests.Api) | Server Kestrel thật: HTTP→HTTPS, bắt tay TLS với chứng chỉ được tin cậy | Bật app + `dotnet dev-certs https --trust` | Không |
 | Ui | `ASPHotelM2631.Tests.Ui` | Selenium + Chrome thật, có bằng chứng ảnh | Bật app + Chrome | Không (cần người xem) |
 
@@ -62,3 +65,14 @@ Chạy tự động mà không ai nhìn rất dễ xanh giả (selector sai vẫ
 ## 7. Rủi ro / ghi chú đã biết
 - Tầng Api dùng EF **InMemory**, không kiểm chứng migration/SQL Server thật (ràng buộc unique index, collation). Bổ sung suite chạy trên SQL Server thật khi có DB test.
 - Test lockout/khoá tài khoản dùng tài khoản tạo mới mỗi lần để không ảnh hưởng dữ liệu khác.
+
+## 8. Chạy lại báo cáo API của nhánh
+
+Chạy từ thư mục gốc repo. Suite `SqlApi` mặc định dùng Windows SQL Server LocalDB `(localdb)\MSSQLLocalDB`. Có thể đặt `HOTEL_TEST_SQL` thành chuỗi kết nối tới SQL Server kiểm thử với quyền tạo và xóa cơ sở dữ liệu. Fixture tự đặt tên cơ sở dữ liệu riêng cho mỗi lần khởi tạo.
+
+```powershell
+dotnet test tests/ASPHotelM2631.Tests.Api -c Release --filter 'Category!=Live' --logger 'trx;LogFileName=api.trx' --results-directory tests/ApiReport
+python -X utf8 tools/Generate-TestDocs.py --suites Api,SqlApi --trx tests/ApiReport --out tests/ApiReport
+```
+
+`tests/ApiReport` chứa báo cáo HTML, Markdown và dữ liệu TRX. Các test chức năng SQL dùng schema từ model hiện tại và dữ liệu cố định của fixture. Hai test khởi tạo chạy riêng để đo đường migration và seed. Thanh toán thay thế gateway Stripe và dùng chế độ callback trả JSON. Suite này không bao gồm Stripe sandbox, Selenium hay TLS trên Kestrel.

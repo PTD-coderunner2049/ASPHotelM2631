@@ -26,7 +26,7 @@ function Run-Suite($project, $name, $filter) {
 }
 
 Run-Suite "ASPHotelM2631.Tests.Unit" "unit" $null
-Run-Suite "ASPHotelM2631.Tests.Api"  "api"  "Category!=Live"
+Run-Suite "ASPHotelM2631.Tests.Api"  "api"  "Category!=Live&Category!=SqlApi"
 
 $suites = "Unit,Api"
 
