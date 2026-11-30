@@ -1,0 +1,42 @@
+using ASPHotelM2631.Application.Common;
+using ASPHotelM2631.Domain.Entities;
+
+namespace ASPHotelM2631.Application.Rooms;
+
+public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOperationService
+{
+    public Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync() => store.GetBoardAsync(StayRules.Today());
+
+    public Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync() => store.GetCleaningListAsync();
+
+    public Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, UpdateRoomStatusRequest request) =>
+        request.Status?.Trim() switch
+        {
+            nameof(RoomStatus.Dirty) => store.SetCleaningStatusAsync(roomId, RoomStatus.Dirty),
+            nameof(RoomStatus.Cleaning) => store.SetCleaningStatusAsync(roomId, RoomStatus.Cleaning),
+            nameof(RoomStatus.Available) => store.SetCleaningStatusAsync(roomId, RoomStatus.Available),
+            _ => Task.FromResult(OpResult<RoomStatusDto>.Invalid("Trạng thái: Dirty, Cleaning hoặc Available."))
+        };
+
+    public Task<OpResult<IncidentDto>> ReportAsync(int roomId, ReportIncidentRequest request, string userId)
+    {
+        var text = request.Description?.Trim() ?? "";
+        return text.Length is 0 or > 500
+            ? Invalid("Mô tả sự cố phải từ 1 đến 500 ký tự.")
+            : store.ReportAsync(roomId, text, request.BlocksRoom, userId, DateTime.UtcNow);
+    }
+
+    public Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly) =>
+        store.ListIncidentsAsync(openOnly);
+
+    public Task<OpResult<IncidentDto>> ResolveAsync(int incidentId, ResolveIncidentRequest request)
+    {
+        var text = request.Resolution?.Trim() ?? "";
+        return text.Length is 0 or > 500
+            ? Invalid("Cách xử lý phải từ 1 đến 500 ký tự.")
+            : store.ResolveAsync(incidentId, text, DateTime.UtcNow);
+    }
+
+    private static Task<OpResult<IncidentDto>> Invalid(string message) =>
+        Task.FromResult(OpResult<IncidentDto>.Invalid(message));
+}

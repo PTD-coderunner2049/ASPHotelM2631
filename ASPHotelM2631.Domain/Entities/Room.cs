@@ -1,6 +1,6 @@
 namespace ASPHotelM2631.Domain.Entities;
 
-public enum RoomStatus { Available, Maintenance }
+public enum RoomStatus { Available, Maintenance, Occupied, Dirty, Cleaning }
 
 public class Room
 {

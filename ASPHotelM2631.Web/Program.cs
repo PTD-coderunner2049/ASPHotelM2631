@@ -12,6 +12,7 @@ using ASPHotelM2631.Infrastructure.Identity.Tokens;
 using ASPHotelM2631.Infrastructure.Persistence;
 using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using ASPHotelM2631.Infrastructure.Persistence.Rooms;
+using ASPHotelM2631.Infrastructure.Persistence.RoomOperations;
 using ASPHotelM2631.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -128,8 +129,9 @@ public class Program
         builder.Services.AddScoped<IRoomQueries, RoomQueries>();
         builder.Services.AddScoped<IRoomSearchService, RoomSearchService>();
         builder.Services.AddScoped<IRoomTypeQueries, RoomTypeQueries>();
-        builder.Services.AddScoped<IRoomStaffQueries, RoomStaffQueries>();
         builder.Services.AddScoped<IRoomDetailService, RoomDetailService>();
+        builder.Services.AddScoped<IRoomOperationStore, RoomOperationStore>();
+        builder.Services.AddScoped<IRoomOperationService, RoomOperationService>();
 
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();

@@ -1,0 +1,16 @@
+namespace ASPHotelM2631.Application.Rooms;
+
+public sealed record RoomBoardItem(
+    int RoomId, string RoomNumber, int Floor, string RoomTypeName, string Status,
+    string? CurrentBookingCode, DateOnly? CheckOutDate,
+    bool ArrivingToday, int OpenIncidents);
+
+public sealed record RoomStatusDto(int RoomId, string RoomNumber, string Status);
+public sealed record UpdateRoomStatusRequest(string? Status);
+
+public sealed record ReportIncidentRequest(string? Description, bool BlocksRoom);
+public sealed record ResolveIncidentRequest(string? Resolution);
+
+public sealed record IncidentDto(
+    int Id, int RoomId, string RoomNumber, string Description, bool BlocksRoom,
+    DateTime CreatedAt, DateTime? ResolvedAt, string? Resolution);
