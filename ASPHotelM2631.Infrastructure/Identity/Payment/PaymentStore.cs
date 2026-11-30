@@ -72,7 +72,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
 
-        // UPDATE có điều kiện: hai request cùng lúc thì chỉ một bên xử lý
+        // UPDATE có điều kiện
         var claimed = await db.Payments
             .Where(p => p.PaymentId == pay.PaymentId && p.Status == "Pending")
             .ExecuteUpdateAsync(s => s

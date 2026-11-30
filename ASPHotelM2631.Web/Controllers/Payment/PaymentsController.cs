@@ -35,7 +35,7 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
             : Ok(list);
     }
 
-    [AllowAnonymous]
+    [Authorize(Roles = RoleNames.Customer)]
     [HttpGet("payments/stripe/return")]
     public async Task<IActionResult> Return([FromQuery(Name = "session_id")] string sessionId)
     {
