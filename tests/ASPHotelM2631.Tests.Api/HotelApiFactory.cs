@@ -15,7 +15,7 @@ namespace ASPHotelM2631.Tests.Api;
 
 /// <summary>
 /// Chạy TOÀN BỘ pipeline thật của ứng dụng (Program.cs: Identity, JWT, middleware, controller)
-/// in-process. Chỉ thay SQL Server bằng InMemory; mỗi factory có database riêng nên các test không dính nhau.
+/// in-process. Mỗi factory có database riêng, mặc định dùng EF InMemory.
 /// Vì chạy qua pipeline thật nên bắt được lỗi mà unit test không thấy (cấu hình JWT, claim, middleware...).
 /// </summary>
 public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Program>
@@ -24,9 +24,9 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
 
     /// <summary>true = seed 6 role như môi trường thật cần có. false = DB trống (đúng như khi mới migrate).</summary>
     public bool SeedRoles { get; init; } = true;
-    // Keep integration tests out of Program's Development-only SQL migration path;
-    // this factory replaces SQL Server with EF InMemory.
+    // Keep integration tests out of Program's Development-only SQL migration path.
     public string EnvName { get; init; } = "Testing";
+    internal string? SqlConnectionString { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -42,7 +42,11 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
                                            d.ServiceType.GenericTypeArguments.Contains(typeof(AppDbContext)))).ToList();
             foreach (var d in old) services.Remove(d);
 
-            services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(_dbName));
+            services.AddDbContext<AppDbContext>(options =>
+            {
+                if (SqlConnectionString is null) options.UseInMemoryDatabase(_dbName);
+                else options.UseSqlServer(SqlConnectionString);
+            });
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender, CapturingEmailSender>();
         });
@@ -51,6 +55,11 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var host = base.CreateHost(builder);
+        if (SqlConnectionString is not null)
+        {
+            using var scope = host.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+        }
         if (SeedRoles) SeedRolesAsync(host.Services).GetAwaiter().GetResult();
         return host;
     }

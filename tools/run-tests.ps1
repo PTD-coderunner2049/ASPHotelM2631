@@ -1,12 +1,13 @@
 <#
  Chay toan bo pipeline test roi sinh tai lieu. Chay tai thu muc goc repo.
    .\tools\run-tests.ps1                 # Unit + API (+HTTPS in-process): khong can database/trinh duyet
+   .\tools\run-tests.ps1 -SqlApi         # them test FR5 tren SQL Server (LocalDB hoac HOTEL_TEST_SQL)
    .\tools\run-tests.ps1 -Live -Ui       # them test server that + Selenium (bat ung dung truoc, xem README)
  Ket qua: TestResults\*.trx, TestResults\evidence\<TC-ID>\*.png, docs\testing\generated\{TestCases.md,TestResult.md,TestResult.html}
  Exit code 0 chi khi MOI test case trong pham vi da chay va dat.
  (File nay co y chi dung ky tu ASCII de Windows PowerShell 5.1 doc dung moi bang ma.)
 #>
-param([switch]$Live, [switch]$Ui, [switch]$RequireUiSignoff)
+param([switch]$Live, [switch]$Ui, [switch]$RequireUiSignoff, [switch]$SqlApi)
 
 $ErrorActionPreference = "Continue"
 $env:PYTHONUTF8 = "1"          # de Python in/ghi tieng Viet dung tren Windows
@@ -26,9 +27,14 @@ function Run-Suite($project, $name, $filter) {
 }
 
 Run-Suite "ASPHotelM2631.Tests.Unit" "unit" $null
-Run-Suite "ASPHotelM2631.Tests.Api"  "api"  "Category!=Live"
+Run-Suite "ASPHotelM2631.Tests.Api"  "api"  "Category!=Live&Category!=SqlApi"
 
 $suites = "Unit,Api"
+
+if ($SqlApi) {
+    Run-Suite "ASPHotelM2631.Tests.Api" "sql-api" "Category=SqlApi"
+    $suites += ",SqlApi"
+}
 
 if ($Live) {
     if (-not $env:LIVE_HTTP_URL)  { $env:LIVE_HTTP_URL  = "http://localhost:5160" }
