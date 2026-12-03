@@ -18,7 +18,7 @@ jobs:
         continue-on-error: true            # vẫn sinh báo cáo khi có test fail; bước cuối mới quyết định đỏ/xanh
         id: unit
       - name: API + HTTPS tests (in-process, InMemory DB)
-        run: dotnet test tests/ASPHotelM2631.Tests.Api -c Release --no-build --filter "Category!=Live" --logger "trx;LogFileName=api.trx" --results-directory TestResults
+        run: dotnet test tests/ASPHotelM2631.Tests.Api -c Release --no-build --filter "Category!=Live&Category!=SqlApi" --logger "trx;LogFileName=api.trx" --results-directory TestResults
         continue-on-error: true
         id: api
       - name: Sinh Test Case doc + Test Result

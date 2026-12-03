@@ -47,7 +47,11 @@ def parse_cases(root):
                 sys.exit(f"Trùng ID {tid}: {seen[tid]} và {path}")
             seen[tid] = path
             props = {k: unq(v) for k, v in NAMED.findall(m.group("rest"))}
-            suite = "Live" if tid.startswith("TC-LIVE-") else suite_of(path)
+            suite = suite_of(path)
+            if tid.startswith("TC-LIVE-"):
+                suite = "Live"
+            if tid.startswith("TC-SQL-"):
+                suite = "SqlApi"
             cases[tid] = dict(id=tid, title=unq('"' + m.group("title") + '"'), suite=suite,
                               kind="Theory" if m.group(1) == "Theory" else "Fact",
                               req=props.get("Req", ""), priority=props.get("Priority", "Medium"),
