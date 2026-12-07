@@ -1,20 +1,30 @@
+using System.Security.Cryptography;
+using System.Text;
 using ASPHotelM2631.Domain.Entities;
+using ASPHotelM2631.Infrastructure.Identity;
 using ASPHotelM2631.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ASPHotelM2631.Infrastructure.Persistence.Seeding;
 
+/// <summary>Idempotent development data for exercising every application DbSet.</summary>
 public static class RoomSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var provider = scope.ServiceProvider;
+        var db = provider.GetRequiredService<AppDbContext>();
+        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(now.AddHours(7));
 
-        var standard = await EnsureRoomTypeAsync(db, "Standard", "Phòng tiêu chuẩn", 2, 500_000, "Wi-Fi, điều hòa");
-        var deluxe = await EnsureRoomTypeAsync(db, "Deluxe", "Phòng cao cấp", 3, 850_000, "Wi-Fi, điều hòa, minibar");
-        var suite = await EnsureRoomTypeAsync(db, "Suite", "Phòng hạng sang", 4, 1_500_000, "Wi-Fi, điều hòa, minibar, phòng khách");
+        var standard = await EnsureRoomTypeAsync(db, "Standard", "Standard room", 2, 500_000, "Wi-Fi, Air conditioning", true);
+        var deluxe = await EnsureRoomTypeAsync(db, "Deluxe", "Deluxe room", 3, 850_000, "Wi-Fi, Air conditioning, Minibar", true);
+        var suite = await EnsureRoomTypeAsync(db, "Suite", "Suite room", 4, 1_500_000, "Wi-Fi, Air conditioning, Minibar, Living room", true);
+        await EnsureRoomTypeAsync(db, "Retired", "Inactive room type for catalog testing", 2, 100_000, "Wi-Fi", false);
 
         await EnsureRoomAsync(db, "101", 1, standard);
         await EnsureRoomAsync(db, "102", 1, standard);
@@ -24,76 +34,116 @@ public static class RoomSeeder
         await EnsureRoomAsync(db, "301", 3, suite);
         await db.SaveChangesAsync();
 
-        var guest = await db.Guests.OrderBy(item => item.GuestId).FirstOrDefaultAsync();
-        if (guest is null)
-        {
-            guest = new Guest
-            {
-                FullName = "Khách mẫu",
-                Phone = "0900000000",
-                Email = "guest@example.test",
-                IdNumber = "DEMO-0001"
-            };
-            db.Guests.Add(guest);
-        }
+        var customer = await users.FindByNameAsync("khach@hotel.test");
+        var receptionist = await users.FindByNameAsync("letan@hotel.test");
+        var customerGuest = await EnsureGuestAsync(db, customer, "Test Customer", "0900000001", "khach@hotel.test", "DEMO-CUSTOMER");
+        var walkInGuest = await EnsureGuestAsync(db, null, "Walk-in Guest", "0900000002", "walkin@example.test", "DEMO-WALKIN");
+        await db.SaveChangesAsync();
 
         var room101 = await db.Rooms.SingleAsync(room => room.RoomNumber == "101");
-        if (!await db.Bookings.AnyAsync())
+        var room102 = await db.Rooms.SingleAsync(room => room.RoomNumber == "102");
+        var room201 = await db.Rooms.SingleAsync(room => room.RoomNumber == "201");
+        var room301 = await db.Rooms.SingleAsync(room => room.RoomNumber == "301");
+
+        var demoBooking = await EnsureBookingAsync(db, "BKDEMO1234", customerGuest, standard, room101, today.AddDays(10), today.AddDays(13), 2, BookingStatus.Confirmed, "Online", now.AddDays(-2), null);
+        var heldBooking = await EnsureBookingAsync(db, "BKDEMO2001", customerGuest, deluxe, null, today.AddDays(20), today.AddDays(22), 3, BookingStatus.Held, "Online", now, now.AddMinutes(15));
+        var checkedInBooking = await EnsureBookingAsync(db, "BKDEMO3001", walkInGuest, suite, room301, today, today.AddDays(2), 2, BookingStatus.CheckedIn, "WalkIn", now.AddHours(-3), null);
+        var checkedOutBooking = await EnsureBookingAsync(db, "BKDEMO4001", walkInGuest, deluxe, room201, today.AddDays(-5), today.AddDays(-2), 2, BookingStatus.CheckedOut, "Reception", now.AddDays(-6), null);
+        var cancelledBooking = await EnsureBookingAsync(db, "BKDEMO5001", customerGuest, standard, room102, today.AddDays(30), today.AddDays(32), 1, BookingStatus.Cancelled, "Online", now.AddDays(-1), null);
+        _ = cancelledBooking;
+        await db.SaveChangesAsync();
+
+        var breakfast = await EnsureServiceAsync(db, "Breakfast", "Daily breakfast", 150_000);
+        var airportTransfer = await EnsureServiceAsync(db, "Airport transfer", "One-way airport transfer", 300_000);
+        var laundry = await EnsureServiceAsync(db, "Laundry", "Laundry service", 100_000);
+        var minibar = await EnsureServiceAsync(db, "Minibar", "Minibar items", 80_000);
+        await EnsureServiceAsync(db, "Late checkout", "Late checkout fee", 250_000);
+        _ = airportTransfer;
+        await db.SaveChangesAsync();
+
+        await EnsurePaymentAsync(db, checkedOutBooking, "Payment", "Cash", "Succeeded", 2_550_000, "TXN-DEMO-4001", "CASH-DEMO-4001", "00", now.AddDays(-2), now.AddDays(-2));
+        await EnsurePaymentAsync(db, demoBooking, "Deposit", "Transfer", "Succeeded", 500_000, "TXN-DEMO-1234", "BANK-DEMO-1234", "00", now.AddDays(-1), now.AddDays(-1));
+        await EnsurePaymentAsync(db, heldBooking, "Payment", "Card", "Pending", heldBooking.TotalAmount, "TXN-DEMO-2001", null, null, now, null);
+
+        await EnsureServiceUsageAsync(db, checkedOutBooking, breakfast, 2, breakfast.UnitPrice, now.AddDays(-3));
+        await EnsureServiceUsageAsync(db, checkedOutBooking, laundry, 1, laundry.UnitPrice, now.AddDays(-3));
+        await EnsureServiceUsageAsync(db, checkedInBooking, minibar, 2, minibar.UnitPrice, now.AddHours(-1));
+        await EnsureInvoiceAsync(db, checkedOutBooking, 2_550_000, 400_000, 2_950_000, InvoiceStatus.Paid, now.AddDays(-2));
+        await EnsureAuditLogAsync(db, receptionist?.Id, "Booking.Confirm", "Booking", demoBooking.Id.ToString(), "{\"status\":\"Held\"}", "{\"status\":\"Confirmed\"}", now.AddDays(-1));
+        await EnsureAuditLogAsync(db, receptionist?.Id, "Booking.CheckIn", "Booking", checkedInBooking.Id.ToString(), null, "{\"status\":\"CheckedIn\"}", now.AddHours(-3));
+
+        if (customer is not null && !await db.EmailOtps.AnyAsync(otp => otp.UserId == customer.Id))
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            db.Bookings.Add(new Booking
+            db.EmailOtps.Add(new EmailOtp
             {
-                Code = "BKDEMO0001",
-                Guest = guest,
-                RoomType = standard,
-                Room = room101,
-                CheckInDate = today.AddDays(10),
-                CheckOutDate = today.AddDays(13),
-                GuestCount = 2,
-                TotalAmount = standard.BasePrice * 3,
-                Status = BookingStatus.Confirmed,
-                Source = "Online"
+                UserId = customer.Id,
+                CodeHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("000000"))),
+                CreatedAt = now.AddDays(-1), ExpiresAt = now.AddDays(-1).AddMinutes(10),
+                FailedAttempts = 0, UsedAt = now.AddDays(-1).AddMinutes(2)
             });
         }
 
         await db.SaveChangesAsync();
     }
 
-    private static async Task<RoomType> EnsureRoomTypeAsync(
-        AppDbContext db, string name, string description, int maxGuests, decimal basePrice, string amenities)
+    private static async Task<RoomType> EnsureRoomTypeAsync(AppDbContext db, string name, string description, int maxGuests, decimal basePrice, string amenities, bool isActive)
     {
-        var roomType = await db.RoomTypes.SingleOrDefaultAsync(item => item.Name == name);
-        if (roomType is not null)
-        {
-            if (string.IsNullOrWhiteSpace(roomType.Amenities))
-                roomType.Amenities = amenities;
-            return roomType;
-        }
-
-        roomType = new RoomType
-        {
-            Name = name,
-            Description = description,
-            Amenities = amenities,
-            MaxGuests = maxGuests,
-            BasePrice = basePrice
-        };
-        db.RoomTypes.Add(roomType);
-        return roomType;
+        var item = await db.RoomTypes.SingleOrDefaultAsync(x => x.Name == name);
+        if (item is not null) return item;
+        item = new RoomType { Name = name, Description = description, Amenities = amenities, MaxGuests = maxGuests, BasePrice = basePrice, IsActive = isActive };
+        db.RoomTypes.Add(item);
+        return item;
     }
 
-    private static async Task EnsureRoomAsync(
-        AppDbContext db, string roomNumber, int floor, RoomType roomType,
-        RoomStatus status = RoomStatus.Available)
+    private static async Task EnsureRoomAsync(AppDbContext db, string number, int floor, RoomType type, RoomStatus status = RoomStatus.Available)
     {
-        if (await db.Rooms.AnyAsync(item => item.RoomNumber == roomNumber)) return;
+        if (!await db.Rooms.AnyAsync(x => x.RoomNumber == number)) db.Rooms.Add(new Room { RoomNumber = number, Floor = floor, RoomType = type, Status = status });
+    }
 
-        db.Rooms.Add(new Room
-        {
-            RoomNumber = roomNumber,
-            Floor = floor,
-            RoomType = roomType,
-            Status = status
-        });
+    private static async Task<Guest> EnsureGuestAsync(AppDbContext db, ApplicationUser? user, string name, string phone, string email, string idNumber)
+    {
+        var item = user is null ? await db.Guests.SingleOrDefaultAsync(x => x.IdNumber == idNumber) : await db.Guests.SingleOrDefaultAsync(x => x.UserId == user.Id);
+        if (item is not null) return item;
+        item = new Guest { UserId = user?.Id, FullName = name, Phone = phone, Email = email, IdNumber = idNumber };
+        db.Guests.Add(item);
+        return item;
+    }
+
+    private static async Task<Booking> EnsureBookingAsync(AppDbContext db, string code, Guest guest, RoomType type, Room? room, DateOnly checkIn, DateOnly checkOut, int guests, BookingStatus status, string source, DateTime createdAt, DateTime? holdExpiresAt)
+    {
+        var item = await db.Bookings.SingleOrDefaultAsync(x => x.Code == code);
+        if (item is not null) return item;
+        item = new Booking { Code = code, Guest = guest, RoomType = type, Room = room, CheckInDate = checkIn, CheckOutDate = checkOut, GuestCount = guests, NightlyRate = type.BasePrice, TotalAmount = type.BasePrice * (checkOut.DayNumber - checkIn.DayNumber), Status = status, Source = source, HoldExpiresAt = holdExpiresAt, CreatedAt = createdAt, ActualCheckIn = status is BookingStatus.CheckedIn or BookingStatus.CheckedOut ? createdAt : null, ActualCheckOut = status == BookingStatus.CheckedOut ? createdAt : null, CancelReason = status == BookingStatus.Cancelled ? "Demo cancellation" : null };
+        db.Bookings.Add(item);
+        return item;
+    }
+
+    private static async Task<Service> EnsureServiceAsync(AppDbContext db, string name, string description, decimal price)
+    {
+        var item = await db.Services.SingleOrDefaultAsync(x => x.Name == name);
+        if (item is not null) return item;
+        item = new Service { Name = name, Description = description, UnitPrice = price };
+        db.Services.Add(item);
+        return item;
+    }
+
+    private static async Task EnsurePaymentAsync(AppDbContext db, Booking booking, string type, string method, string status, decimal amount, string txnRef, string? gatewayRef, string? responseCode, DateTime createdAt, DateTime? paidAt)
+    {
+        if (!await db.Payments.AnyAsync(x => x.TxnRef == txnRef)) db.Payments.Add(new Payment { Booking = booking, Type = type, Method = method, Status = status, Amount = amount, TxnRef = txnRef, GatewayRef = gatewayRef, ResponseCode = responseCode, CreatedAt = createdAt, PaidAt = paidAt });
+    }
+
+    private static async Task EnsureServiceUsageAsync(AppDbContext db, Booking booking, Service service, int quantity, decimal unitPrice, DateTime usedAt)
+    {
+        if (!await db.ServiceUsages.AnyAsync(x => x.BookingId == booking.Id && x.ServiceId == service.ServiceId)) db.ServiceUsages.Add(new ServiceUsage { Booking = booking, Service = service, Quantity = quantity, UnitPrice = unitPrice, UsedAt = usedAt });
+    }
+
+    private static async Task EnsureInvoiceAsync(AppDbContext db, Booking booking, decimal roomAmount, decimal serviceAmount, decimal totalAmount, InvoiceStatus status, DateTime issuedAt)
+    {
+        if (!await db.Invoices.AnyAsync(x => x.BookingId == booking.Id)) db.Invoices.Add(new Invoice { Booking = booking, RoomAmount = roomAmount, ServiceAmount = serviceAmount, TotalAmount = totalAmount, Status = status, IssuedAt = issuedAt });
+    }
+
+    private static async Task EnsureAuditLogAsync(AppDbContext db, string? userId, string action, string entityName, string entityId, string? oldValues, string? newValues, DateTime createdAt)
+    {
+        if (!await db.AuditLogs.AnyAsync(x => x.Action == action && x.EntityName == entityName && x.EntityId == entityId)) db.AuditLogs.Add(new AuditLog { UserId = userId, Action = action, EntityName = entityName, EntityId = entityId, OldValues = oldValues, NewValues = newValues, CreatedAt = createdAt });
     }
 }
