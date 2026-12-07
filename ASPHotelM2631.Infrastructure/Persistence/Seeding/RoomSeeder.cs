@@ -43,7 +43,7 @@ public static class RoomSeeder
             var today = DateOnly.FromDateTime(DateTime.Today);
             db.Bookings.Add(new Booking
             {
-                Code = "DEMO-BOOKING-001",
+                Code = "BKDEMO0001",
                 Guest = guest,
                 RoomType = standard,
                 Room = room101,
