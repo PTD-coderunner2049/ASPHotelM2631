@@ -188,8 +188,12 @@ public class Program
 
         app.MapStaticAssets();
         app.MapControllerRoute(
+            name: "dashboard",
+            pattern: "Dashboard/{action=Index}/{id?}",
+            defaults: new { controller = "Dashboard" });
+        app.MapControllerRoute(
             name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}")
+            pattern: "{controller=Booking}/{action=Search}/{id?}")
             .WithStaticAssets();
 
         // Apply migrations and seed development data.
