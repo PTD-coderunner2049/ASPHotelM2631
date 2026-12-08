@@ -12,6 +12,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
     public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomIncident> RoomIncidents => Set<RoomIncident>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Service> Services => Set<Service>();
@@ -71,6 +72,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasOne(room => room.RoomType)
                 .WithMany(roomType => roomType.Rooms)
                 .HasForeignKey(room => room.RoomTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<RoomIncident>(entity =>
+        {
+            entity.Property(incident => incident.Id).HasColumnName("RoomIncidentId");
+            entity.Property(incident => incident.Description).HasMaxLength(500).IsRequired();
+            entity.Property(incident => incident.ReportedByUserId).HasMaxLength(450).IsRequired();
+            entity.Property(incident => incident.Resolution).HasMaxLength(500);
+            entity.HasIndex(incident => new { incident.RoomId, incident.ResolvedAt });
+            entity.HasOne(incident => incident.Room)
+                .WithMany()
+                .HasForeignKey(incident => incident.RoomId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

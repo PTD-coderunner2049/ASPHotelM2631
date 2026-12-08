@@ -29,6 +29,7 @@ public async Task<PaymentResultDto?> HandleReturnAsync(string sessionId)
     if (result is null) return null;
 
     var applied = await store.ApplyAsync(result, DateTime.UtcNow);
+    if (applied is ApplyCode.InvalidAmount or ApplyCode.NotFound) return null;
     var dto = await store.GetResultAsync(result.TxnRef);
 
     // Handled chỉ xảy ra một lần, nên F5 trang return không gửi lại mail

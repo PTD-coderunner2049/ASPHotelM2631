@@ -14,7 +14,10 @@ using ASPHotelM2631.Infrastructure.EmailVerification.Confirmation;
 using ASPHotelM2631.Infrastructure.Persistence;
 using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using ASPHotelM2631.Infrastructure.Persistence.Rooms;
+using ASPHotelM2631.Infrastructure.Persistence.RoomOperations;
 using ASPHotelM2631.Infrastructure.Persistence.Payments;
+using ASPHotelM2631.Application.Stays;
+using ASPHotelM2631.Infrastructure.Persistence.Stays;
 using ASPHotelM2631.Infrastructure.Persistence.Seeding;
 using ASPHotelM2631.Infrastructure.Payments;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -132,8 +135,11 @@ public class Program
         builder.Services.AddScoped<IRoomQueries, RoomQueries>();
         builder.Services.AddScoped<IRoomSearchService, RoomSearchService>();
         builder.Services.AddScoped<IRoomTypeQueries, RoomTypeQueries>();
-        builder.Services.AddScoped<IRoomStaffQueries, RoomStaffQueries>();
         builder.Services.AddScoped<IRoomDetailService, RoomDetailService>();
+        builder.Services.AddScoped<IRoomOperationStore, RoomOperationStore>();
+        builder.Services.AddScoped<IRoomOperationService, RoomOperationService>();
+        builder.Services.AddScoped<IStayStore, StayStore>();
+        builder.Services.AddScoped<IStayService, StayService>();
 
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();
@@ -164,7 +170,11 @@ public class Program
         var app = builder.Build();
 
         // HTTP request pipeline
-        if (!app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+        {
+            app.UseDeveloperExceptionPage();
+        }
+        else
         {
             app.UseExceptionHandler("/Home/Error");
             app.UseHsts();

@@ -103,7 +103,11 @@ public sealed class BranchApiFixture : IAsyncLifetime
     internal async Task<JsonElement> Get(string path, string? token = null)
     {
         using var response = await Send(HttpMethod.Get, path, token);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        if (response.StatusCode != HttpStatusCode.OK)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Fail($"GET {path} returned {(int)response.StatusCode} ({response.StatusCode}). {body}");
+        }
         return await response.Json();
     }
 

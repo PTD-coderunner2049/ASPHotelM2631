@@ -3,6 +3,8 @@ using ASPHotelM2631.Infrastructure.Persistence;
 using ASPHotelM2631.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ASPHotelM2631.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Xunit;
 
 namespace ASPHotelM2631.Tests.Api;
@@ -37,7 +39,10 @@ public sealed class DatabaseSchemaTests
     {
         var connectionString = BranchApiFixture.NewDatabaseConnectionString();
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddIdentity<ApplicationUser, IdentityRole>()
+            .AddEntityFrameworkStores<AppDbContext>();
         await using var provider = services.BuildServiceProvider();
         await using var db = BranchApiFixture.OpenDatabase(connectionString);
         try
@@ -45,7 +50,7 @@ public sealed class DatabaseSchemaTests
             await db.Database.EnsureCreatedAsync();
             await RoomSeeder.SeedAsync(provider);
             Assert.True(await db.Rooms.AnyAsync(room => room.RoomNumber == "101"));
-            var booking = Assert.Single(await db.Bookings.ToListAsync());
+            var booking = await db.Bookings.SingleAsync(item => item.Code == "BKDEMO1234");
             Assert.Equal(BookingStatus.Confirmed, booking.Status);
         }
         finally

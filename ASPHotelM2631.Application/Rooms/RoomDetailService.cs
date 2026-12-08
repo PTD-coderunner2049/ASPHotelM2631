@@ -4,7 +4,7 @@ public enum DetailStatus { Ok, NotFound, Invalid }
 
 public sealed record DetailResult<T>(DetailStatus Status, T? Data = default, string? Error = null);
 
-public sealed class RoomDetailService(IRoomTypeQueries types, IRoomStaffQueries rooms) : IRoomDetailService
+public sealed class RoomDetailService(IRoomTypeQueries types) : IRoomDetailService
 {
     public async Task<DetailResult<RoomTypeDetailDto>> GetRoomTypeAsync(int id, RoomTypeDetailRequest r)
     {
@@ -30,11 +30,5 @@ public sealed class RoomDetailService(IRoomTypeQueries types, IRoomStaffQueries 
 
         return new(DetailStatus.Ok, new RoomTypeDetailDto(
             t.Id, t.Name, t.Description, amenities, t.ImageUrl, t.MaxGuests, t.BasePrice, availability));
-    }
-
-    public async Task<DetailResult<RoomStaffDetailDto>> GetRoomForStaffAsync(int roomId)
-    {
-        var room = await rooms.GetAsync(roomId, StayRules.Today());
-        return room is null ? new(DetailStatus.NotFound) : new(DetailStatus.Ok, room);
     }
 }

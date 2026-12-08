@@ -26,8 +26,7 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
 
     /// <summary>true = seed 6 role như môi trường thật cần có. false = DB trống (đúng như khi mới migrate).</summary>
     public bool SeedRoles { get; init; } = true;
-    // Keep integration tests out of Program's Development-only SQL migration path;
-    // this factory replaces SQL Server with EF InMemory.
+    // Keep integration tests out of Program's Development-only SQL migration path.
     public string EnvName { get; init; } = "Testing";
     internal string? SqlConnectionString { get; init; }
     internal IPaymentGateway? PaymentGateway { get; init; }
@@ -72,7 +71,7 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
         if (SqlConnectionString is not null)
         {
             using var scope = host.Services.CreateScope();
-            // Functional tests use the current model. DatabaseSchemaTests checks migrations independently.
+// Functional tests use the current model. DatabaseSchemaTests checks migrations independently.
             scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
         }
         if (SeedRoles) SeedRolesAsync(host.Services).GetAwaiter().GetResult();

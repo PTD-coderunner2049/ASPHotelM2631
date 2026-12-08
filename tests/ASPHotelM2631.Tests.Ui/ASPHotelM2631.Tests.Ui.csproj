@@ -19,4 +19,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\TcAttributes.cs" Link="Shared\TcAttributes.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ASPHotelM2631.Web\ASPHotelM2631.Web.csproj" />
+  </ItemGroup>
 </Project>
