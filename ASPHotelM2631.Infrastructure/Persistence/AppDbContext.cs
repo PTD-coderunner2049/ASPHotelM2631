@@ -11,6 +11,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EmailOtp> EmailOtps => Set<EmailOtp>();
     public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
+    public DbSet<SeasonalRate> SeasonalRates => Set<SeasonalRate>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomIncident> RoomIncidents => Set<RoomIncident>();
     public DbSet<Booking> Bookings => Set<Booking>();
@@ -63,6 +64,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(roomType => roomType.BasePrice).HasPrecision(18, 2);
         });
 
+        builder.Entity<SeasonalRate>(entity =>
+        {
+            entity.Property(rate => rate.NightlyRate).HasPrecision(18, 2);
+            entity.HasIndex(rate => new { rate.RoomTypeId, rate.Start, rate.End });
+            entity.HasOne<RoomType>().WithMany().HasForeignKey(rate => rate.RoomTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_SeasonalRate_Dates", "[End] >= [Start]");
+                table.HasCheckConstraint("CK_SeasonalRate_Price", "[NightlyRate] >= 0");
+            });
+        });
+
         builder.Entity<Room>(entity =>
         {
             entity.Property(room => room.Id).HasColumnName("RoomId");
@@ -99,6 +113,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .IsRequired();
             entity.Property(booking => booking.Source).HasMaxLength(20).IsRequired();
             entity.Property(booking => booking.CancelReason).HasMaxLength(200);
+            entity.Property(booking => booking.CounterCreatedByUserId).HasMaxLength(450);
             entity.Property(booking => booking.NightlyRate).HasPrecision(18, 2);
             entity.Property(booking => booking.TotalAmount).HasPrecision(18, 2);
             entity.Property(booking => booking.RowVersion).IsRowVersion();
