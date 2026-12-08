@@ -20,6 +20,13 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     [HttpGet("staff/rooms/board")]
     public async Task<IActionResult> Board() => Ok(await rooms.GetBoardAsync());
 
+    [HttpGet("staff/rooms/{id:int}")]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var room = await rooms.GetDetailAsync(id);
+        return room is null ? NotFound(new { message = "Không tìm thấy phòng." }) : Ok(room);
+    }
+
     // F55
     [Authorize(Roles = Cleaners)]
     [HttpGet("housekeeping/rooms")]

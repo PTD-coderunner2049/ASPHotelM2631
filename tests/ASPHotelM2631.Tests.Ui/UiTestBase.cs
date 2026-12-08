@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
@@ -18,6 +21,9 @@ namespace ASPHotelM2631.Tests.Ui;
 /// </summary>
 public abstract class UiTestBase : IDisposable
 {
+    private static Process? _server;
+    private static readonly object ServerLock = new();
+
     public static string BaseUrl => (Environment.GetEnvironmentVariable("UI_BASE_URL") ?? "https://localhost:7069").TrimEnd('/');
     public static string HttpUrl => (Environment.GetEnvironmentVariable("UI_HTTP_URL") ?? "http://localhost:5160").TrimEnd('/');
 
@@ -32,6 +38,11 @@ public abstract class UiTestBase : IDisposable
     protected UiTestBase(ITestOutputHelper output)
     {
         TcId = ReadTcId(output);
+        if (Environment.GetEnvironmentVariable("UI_BASE_URL") is null &&
+            Environment.GetEnvironmentVariable("UI_HTTP_URL") is null)
+        {
+            EnsureLocalServer();
+        }
         var root = Environment.GetEnvironmentVariable("EVIDENCE_DIR") ?? Path.Combine("TestResults", "evidence");
         _evidenceDir = Path.GetFullPath(Path.Combine(root, TcId));
         if (Directory.Exists(_evidenceDir)) Directory.Delete(_evidenceDir, recursive: true);   // chạy lại = bằng chứng mới
@@ -45,6 +56,66 @@ public abstract class UiTestBase : IDisposable
         options.AddArgument("--window-size=1280,900");
         Driver = new ChromeDriver(options);          // Selenium Manager tự tải chromedriver
         Wait = new WebDriverWait(Driver, TimeSpan.FromSeconds(10));
+    }
+
+    private static void EnsureLocalServer()
+    {
+        lock (ServerLock)
+        {
+            if (_server is { HasExited: false }) return;
+
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            string? project = null;
+            while (dir is not null)
+            {
+                var candidate = Path.Combine(dir.FullName, "ASPHotelM2631.Web", "ASPHotelM2631.Web.csproj");
+                if (File.Exists(candidate))
+                {
+                    project = candidate;
+                    break;
+                }
+                dir = dir.Parent;
+            }
+            if (project is null) throw new InvalidOperationException("Không tìm thấy ASPHotelM2631.Web.csproj.");
+
+            var psi = new ProcessStartInfo("dotnet")
+            {
+                ArgumentList = { "run", "--project", project, "--no-build", "--urls", "https://localhost:7069;http://localhost:5160" },
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            psi.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+            _server = Process.Start(psi);
+            if (_server is null) throw new InvalidOperationException("Không khởi động được server UI.");
+
+            using var trust = Process.Start(new ProcessStartInfo("dotnet")
+            {
+                ArgumentList = { "dev-certs", "https", "--trust" },
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+            trust?.WaitForExit(15_000);
+
+            using var http = new HttpClient(new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            });
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (_server.HasExited) throw new InvalidOperationException($"Server UI thoát sớm với mã {_server.ExitCode}.");
+                try
+                {
+                    using var response = http.GetAsync(BaseUrl + "/").GetAwaiter().GetResult();
+                    if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Redirect or HttpStatusCode.MovedPermanently or HttpStatusCode.TemporaryRedirect)
+                        return;
+                }
+                catch { }
+                Thread.Sleep(250);
+            }
+            throw new InvalidOperationException("Server UI không sẵn sàng tại https://localhost:7069.");
+        }
     }
 
     /// <summary>Đi tới URL, kiểm tra không phải trang lỗi trình duyệt, chụp bằng chứng.</summary>

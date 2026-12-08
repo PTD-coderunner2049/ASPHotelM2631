@@ -4,16 +4,22 @@ using System.Threading.RateLimiting;
 using ASPHotelM2631.Application.Bookings;
 using ASPHotelM2631.Application.Authentication;
 using ASPHotelM2631.Application.Rooms;
+using ASPHotelM2631.Application.Payments;
 using ASPHotelM2631.Infrastructure.Identity;
 using ASPHotelM2631.Infrastructure.Identity.Accounts;
 using ASPHotelM2631.Infrastructure.Identity.EmailVerification;
 using ASPHotelM2631.Infrastructure.Identity.EmailVerification.Senders;
 using ASPHotelM2631.Infrastructure.Identity.Tokens;
+using ASPHotelM2631.Infrastructure.EmailVerification.Confirmation;
 using ASPHotelM2631.Infrastructure.Persistence;
 using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using ASPHotelM2631.Infrastructure.Persistence.Rooms;
 using ASPHotelM2631.Infrastructure.Persistence.RoomOperations;
+using ASPHotelM2631.Infrastructure.Persistence.Payments;
+using ASPHotelM2631.Application.Stays;
+using ASPHotelM2631.Infrastructure.Persistence.Stays;
 using ASPHotelM2631.Infrastructure.Persistence.Seeding;
+using ASPHotelM2631.Infrastructure.Payments;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -132,10 +138,18 @@ public class Program
         builder.Services.AddScoped<IRoomDetailService, RoomDetailService>();
         builder.Services.AddScoped<IRoomOperationStore, RoomOperationStore>();
         builder.Services.AddScoped<IRoomOperationService, RoomOperationService>();
+        builder.Services.AddScoped<IStayStore, StayStore>();
+        builder.Services.AddScoped<IStayService, StayService>();
 
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();
         builder.Services.AddScoped<IBookingService, BookingService>();
+
+        // Payment services
+        builder.Services.AddScoped<IPaymentStore, PaymentStore>();
+        builder.Services.AddScoped<IPaymentGateway, StripeGateway>();
+        builder.Services.AddScoped<IBookingEmailSender, SmtpBookingEmailSender>();
+        builder.Services.AddScoped<IPaymentService, PaymentService>();
 
         // Limit public search requests by client IP (default: 60 requests per minute).
         builder.Services.AddRateLimiter(options =>
@@ -156,7 +170,11 @@ public class Program
         var app = builder.Build();
 
         // HTTP request pipeline
-        if (!app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+        {
+            app.UseDeveloperExceptionPage();
+        }
+        else
         {
             app.UseExceptionHandler("/Home/Error");
             app.UseHsts();

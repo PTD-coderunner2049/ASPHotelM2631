@@ -2,3 +2,5 @@ tc_id,defect_id,severity,status,summary
 TC-API-REG-008,DEF-002,High,Suspected,"Role 'KhachHang' chua duoc seed (Program.cs: dong IdentitySeeder dang comment, class khong co trong repo; migration khong seed role; canh bao CS1998 o Main vi khong co await) -> AddToRoleAsync nem loi -> 500 va de lai user mo coi (dang ky lai bi 409)."
 TC-SQL-FR5-001,DEF-FR5-001,High,Open,"Program.cs chưa đăng ký IStayService và IStayStore; API lưu trú trả HTTP 500 khi khởi tạo controller."
 TC-SQL-FR5-011,DEF-FR5-002,High,Open,"Sự cố chặn đang mở ở phòng khác khiến phòng đã sửa vẫn ở trạng thái Maintenance."
+TC-SQL-DB-001,DEF-003,High,Open,"MigrateAsync bị chặn bởi PendingModelChangesWarning. Snapshot Payments thiếu các cột như TxnRef và Status so với model hiện tại."
+TC-SQL-DB-002,DEF-004,High,Open,"RoomSeeder dùng mã DEMO-BOOKING-001 dài 16 ký tự trong khi Bookings.Code chỉ cho 12 ký tự. SQL Server từ chối bản ghi."

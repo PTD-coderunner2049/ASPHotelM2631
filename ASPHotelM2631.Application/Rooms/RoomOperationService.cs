@@ -6,6 +6,7 @@ namespace ASPHotelM2631.Application.Rooms;
 public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOperationService
 {
     public Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync() => store.GetBoardAsync(StayRules.Today());
+    public Task<RoomOperationDetailDto?> GetDetailAsync(int roomId) => store.GetDetailAsync(roomId);
 
     public Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync() => store.GetCleaningListAsync();
 

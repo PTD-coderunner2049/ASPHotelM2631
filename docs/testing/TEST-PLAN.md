@@ -8,12 +8,13 @@ phân quyền theo 6 vai trò (`/api/customer|reception|housekeeping|accounting|
 FR5: tra cứu đặt phòng, cập nhật thông tin khách, nhận/trả phòng, bảng tình trạng phòng, buồng phòng, xử lý sự cố, gia hạn và đổi phòng.
 Giao diện hiện chỉ có Home/Privacy (template MVC); sẽ mở rộng khi có màn hình đăng nhập/đặt phòng.
 
+Nhánh `feature/stripe-payments` có thêm kiểm thử OTP, tìm và xem phòng, đặt/hủy phòng, phân quyền theo chủ booking và quy trình thanh toán. Bảng Excel nằm ở [tests/ApiTestCases.xlsx](../../tests/ApiTestCases.xlsx). Mã case trong Excel khớp với ID của xUnit và báo cáo.
+
 ## 2. Các tầng test (mỗi tầng một suite)
 | Suite | Project | Kiểm tra gì | Cần gì để chạy | Chạy ở CI |
 |---|---|---|---|---|
 | Unit | `ASPHotelM2631.Tests.Unit` | Luật nghiệp vụ (`IdentifierRules`, `AuthenticationService`, `RoleNames`, `JwtTokenService`) với fake viết tay | Không | Có |
 | Api | `ASPHotelM2631.Tests.Api` | Toàn bộ pipeline thật (Identity, JWT, middleware, controller) in-process qua HTTP; gồm redirect/HSTS | Không (DB InMemory) | Có |
-| SqlApi | `ASPHotelM2631.Tests.Api` | API FR5 qua HTTP và SQL Server, gồm giao dịch lưu trú và cập nhật trạng thái phòng | LocalDB hoặc `HOTEL_TEST_SQL` | Chạy theo yêu cầu |
 | Live | `LiveHttpsTests` (trong Tests.Api) | Server Kestrel thật: HTTP→HTTPS, bắt tay TLS với chứng chỉ được tin cậy | Bật app + `dotnet dev-certs https --trust` | Không |
 | Ui | `ASPHotelM2631.Tests.Ui` | Selenium + Chrome thật, có bằng chứng ảnh | Bật app + Chrome | Không (cần người xem) |
 
@@ -64,13 +65,3 @@ Chạy tự động mà không ai nhìn rất dễ xanh giả (selector sai vẫ
 ## 7. Rủi ro / ghi chú đã biết
 - Tầng Api dùng EF **InMemory**. Tầng SqlApi dùng schema từ model hiện tại qua `EnsureCreated`. Kiểm chứng chuỗi migration nằm ngoài phạm vi đợt test FR5.
 - Test lockout/khoá tài khoản dùng tài khoản tạo mới mỗi lần để không ảnh hưởng dữ liệu khác.
-
-## 8. Chạy suite SQL API của FR5
-
-Chạy từ thư mục gốc repo. Mặc định suite dùng Windows SQL Server LocalDB `(localdb)\MSSQLLocalDB`. Có thể đặt `HOTEL_TEST_SQL` thành chuỗi kết nối đến SQL Server kiểm thử với quyền tạo và xóa database. Mỗi test tự tạo một database tên `ASPHotelFr5Test_<GUID>` và xóa sau khi chạy.
-
-```powershell
-.\tools\run-tests.ps1 -SqlApi
-```
-
-Lệnh chạy Unit, Api và SqlApi, ghi TRX vào `TestResults/` và sinh báo cáo trong `docs/testing/generated/`. Để chỉ chạy test FR5, dùng `dotnet test tests/ASPHotelM2631.Tests.Api -c Release --filter 'Category=SqlApi'`.

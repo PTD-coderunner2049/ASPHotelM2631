@@ -14,6 +14,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomIncident> RoomIncidents => Set<RoomIncident>();
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Service> Services => Set<Service>();
+    public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -118,6 +123,98 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .HasForeignKey(booking => booking.RoomId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Payment>(entity =>
+        {
+            entity.HasKey(payment => payment.PaymentId);
+            entity.Property(payment => payment.Type).HasMaxLength(20).IsRequired();
+            entity.Property(payment => payment.Method).HasMaxLength(20).IsRequired();
+            entity.Property(payment => payment.Status).HasMaxLength(20).IsRequired();
+            entity.Property(payment => payment.Amount).HasPrecision(18, 2);
+            entity.Property(payment => payment.GatewayRef).HasMaxLength(50);
+            entity.Property(payment => payment.TxnRef).HasMaxLength(50).IsRequired();
+            entity.Property(payment => payment.ResponseCode).HasMaxLength(10);
+            entity.HasIndex(payment => payment.TxnRef).IsUnique();
+            entity.HasIndex(payment => payment.GatewayRef)
+                .IsUnique()
+                .HasFilter("[GatewayRef] IS NOT NULL");
+            entity.HasIndex(payment => payment.BookingId);
+            entity.HasOne(payment => payment.Booking)
+                .WithMany()
+                .HasForeignKey(payment => payment.BookingId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+                table.HasCheckConstraint("CK_Payment_Amount", "[Amount] > 0"));
+        });
+
+        builder.Entity<Service>(entity =>
+        {
+            entity.HasKey(service => service.ServiceId);
+            entity.Property(service => service.Name).HasMaxLength(100).IsRequired();
+            entity.Property(service => service.Description).HasMaxLength(500);
+            entity.Property(service => service.UnitPrice).HasPrecision(18, 2);
+            entity.ToTable(table =>
+                table.HasCheckConstraint("CK_Service_UnitPrice", "[UnitPrice] >= 0"));
+        });
+
+        builder.Entity<ServiceUsage>(entity =>
+        {
+            entity.HasKey(usage => usage.ServiceUsageId);
+            entity.Property(usage => usage.UnitPrice).HasPrecision(18, 2);
+            entity.HasIndex(usage => usage.BookingId);
+            entity.HasIndex(usage => usage.ServiceId);
+            entity.HasOne(usage => usage.Booking)
+                .WithMany()
+                .HasForeignKey(usage => usage.BookingId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(usage => usage.Service)
+                .WithMany()
+                .HasForeignKey(usage => usage.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ServiceUsage_Quantity", "[Quantity] > 0");
+                table.HasCheckConstraint("CK_ServiceUsage_UnitPrice", "[UnitPrice] >= 0");
+            });
+        });
+
+        builder.Entity<Invoice>(entity =>
+        {
+            entity.HasKey(invoice => invoice.InvoiceId);
+            entity.Property(invoice => invoice.RoomAmount).HasPrecision(18, 2);
+            entity.Property(invoice => invoice.ServiceAmount).HasPrecision(18, 2);
+            entity.Property(invoice => invoice.TotalAmount).HasPrecision(18, 2);
+            entity.Property(invoice => invoice.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+            // Một booking chỉ có tối đa một hóa đơn: WithOne tạo unique index trên BookingId
+            entity.HasOne(invoice => invoice.Booking)
+                .WithOne()
+                .HasForeignKey<Invoice>(invoice => invoice.BookingId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+                table.HasCheckConstraint(
+                    "CK_Invoice_Amounts",
+                    "[RoomAmount] >= 0 AND [ServiceAmount] >= 0 AND [TotalAmount] >= 0"));
+        });
+
+        builder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(log => log.AuditLogId);
+            entity.Property(log => log.UserId).HasMaxLength(450);
+            entity.Property(log => log.Action).HasMaxLength(50).IsRequired();
+            entity.Property(log => log.EntityName).HasMaxLength(100).IsRequired();
+            entity.Property(log => log.EntityId).HasMaxLength(50).IsRequired();
+            entity.HasIndex(log => new { log.EntityName, log.EntityId });
+            entity.HasIndex(log => log.CreatedAt);
+            entity.HasIndex(log => log.UserId);
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(log => log.UserId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

@@ -1,12 +1,14 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using ASPHotelM2631.Application.Authentication;
+using ASPHotelM2631.Application.Payments;
 using ASPHotelM2631.Domain.Constants;
 using ASPHotelM2631.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -27,11 +29,17 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
     // Keep integration tests out of Program's Development-only SQL migration path.
     public string EnvName { get; init; } = "Testing";
     internal string? SqlConnectionString { get; init; }
+    internal IPaymentGateway? PaymentGateway { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvName);
         builder.UseSetting("https_port", "7069");          // để UseHttpsRedirection biết cổng HTTPS
+        if (PaymentGateway is not null)
+        {
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?> { ["Stripe:FrontendResultUrl"] = "" }));
+        }
 
         builder.ConfigureServices(services =>
         {
@@ -49,6 +57,11 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
             });
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender, CapturingEmailSender>();
+            if (PaymentGateway is not null)
+            {
+                services.RemoveAll<IPaymentGateway>();
+                services.AddSingleton<IPaymentGateway>(PaymentGateway);
+            }
         });
     }
 
@@ -58,6 +71,7 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
         if (SqlConnectionString is not null)
         {
             using var scope = host.Services.CreateScope();
+// Functional tests use the current model. DatabaseSchemaTests checks migrations independently.
             scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
         }
         if (SeedRoles) SeedRolesAsync(host.Services).GetAwaiter().GetResult();

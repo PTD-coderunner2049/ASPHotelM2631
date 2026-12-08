@@ -6,6 +6,10 @@ public sealed record RoomBoardItem(
     bool ArrivingToday, int OpenIncidents);
 
 public sealed record RoomStatusDto(int RoomId, string RoomNumber, string Status);
+public sealed record RoomOperationDetailDto(
+    int RoomId, string RoomNumber, string Status,
+    IReadOnlyList<RoomUpcomingBookingDto> Upcoming);
+public sealed record RoomUpcomingBookingDto(string BookingCode);
 public sealed record UpdateRoomStatusRequest(string? Status);
 
 public sealed record ReportIncidentRequest(string? Description, bool BlocksRoom);

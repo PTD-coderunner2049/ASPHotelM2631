@@ -6,6 +6,7 @@ namespace ASPHotelM2631.Application.Rooms;
 public interface IRoomOperationStore
 {
     Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync(DateOnly today);
+    Task<RoomOperationDetailDto?> GetDetailAsync(int roomId);
     Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync();
     Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target);
     Task<OpResult<IncidentDto>> ReportAsync(
