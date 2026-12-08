@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/demo-pages.css" asp-append-version="true" />
 </head>
 <body data-page="@(ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant() ?? "dashboard")">
     <div class="app-shell">
@@ -21,13 +22,13 @@
                 <a class="nav-link role-menu-item active" data-roles="customer receptionist housekeeping accountant manager admin" asp-controller="Dashboard" asp-action="Index">Tổng quan</a>
                 <span class="nav-label">VẬN HÀNH</span>
                 <a class="nav-link" asp-controller="Booking" asp-action="Search">Tìm phòng</a>
-                <a class="nav-link role-menu-item" data-roles="receptionist housekeeping manager admin" href="#">Phòng và đặt phòng</a>
-                <a class="nav-link role-menu-item" data-roles="customer receptionist manager admin" href="#">Khách hàng</a>
-                <a class="nav-link role-menu-item" data-roles="housekeeping manager admin" href="#">Công việc buồng phòng</a>
+                <a class="nav-link role-menu-item" data-roles="customer" asp-controller="Demo" asp-action="Bookings">Đặt phòng của tôi</a>
+                <a class="nav-link role-menu-item" data-roles="receptionist manager admin" asp-controller="Demo" asp-action="Operations">Đặt phòng lễ tân</a>
+                <a class="nav-link role-menu-item" data-roles="receptionist housekeeping manager admin" asp-controller="Demo" asp-action="Rooms">Sơ đồ &amp; buồng phòng</a>
                 <a class="nav-link role-menu-item" data-roles="accountant manager admin" href="#">Tài chính và báo cáo</a>
                 <span class="nav-label">HỆ THỐNG</span>
                 <a class="nav-link role-menu-item" data-roles="manager admin" href="#">Nhân viên</a>
-                <a class="nav-link role-menu-item" data-roles="admin" href="#">Phân quyền</a>
+                <a class="nav-link role-menu-item" data-roles="admin manager" asp-controller="Demo" asp-action="Permissions">Kiểm tra quyền</a>
             </nav>
             <div class="sidebar-footer">● Hệ thống đang hoạt động<br /><small>v0.1.0</small></div>
         </aside>
