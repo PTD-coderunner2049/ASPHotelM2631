@@ -99,6 +99,13 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         .HasMaxLength(12)
                         .HasColumnType("nvarchar(12)");
 
+                    b.Property<DateTimeOffset?>("CounterCancelledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CounterCreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -431,6 +438,39 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RoomTypes");
+                });
+
+            modelBuilder.Entity("ASPHotelM2631.Domain.Entities.SeasonalRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("End")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("NightlyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("RoomTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Start")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId", "Start", "End");
+
+                    b.ToTable("SeasonalRates", t =>
+                        {
+                            t.HasCheckConstraint("CK_SeasonalRate_Dates", "[End] >= [Start]");
+
+                            t.HasCheckConstraint("CK_SeasonalRate_Price", "[NightlyRate] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ASPHotelM2631.Domain.Entities.Service", b =>
@@ -832,6 +872,15 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("ASPHotelM2631.Domain.Entities.SeasonalRate", b =>
+                {
+                    b.HasOne("ASPHotelM2631.Domain.Entities.RoomType", null)
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ASPHotelM2631.Domain.Entities.ServiceUsage", b =>
