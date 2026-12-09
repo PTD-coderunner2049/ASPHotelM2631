@@ -9,6 +9,7 @@ using ASPHotelM2631.Domain.Entities;
 using ASPHotelM2631.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -78,12 +79,15 @@ public sealed class BranchApiFixture : IAsyncLifetime
     {
         _client?.Dispose();
         if (_factory is not null) await _factory.DisposeAsync();
-        await using var db = OpenDatabase(_connectionString);
+        await using var db = OpenDatabase();
         await db.Database.EnsureDeletedAsync();
     }
 
-    internal static AppDbContext OpenDatabase(string connectionString) =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connectionString).Options);
+    internal AppDbContext OpenDatabase(params IInterceptor[] interceptors) =>
+        OpenDatabase(_connectionString, interceptors);
+
+    internal static AppDbContext OpenDatabase(string connectionString, params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connectionString).AddInterceptors(interceptors).Options);
 
     internal Task<string> Token(string role = RoleNames.Customer) => _factory!.TokenForRole(_client!, role);
 
@@ -136,9 +140,16 @@ public sealed class BranchApiFixture : IAsyncLifetime
 internal sealed class StripeStub : IPaymentGateway
 {
     private readonly ConcurrentDictionary<string, GatewayResult> _sessions = new();
+    internal bool FailNextCheckout { get; set; }
 
     public Task<CheckoutInfo> CreateCheckoutAsync(string txnRef, decimal amountVnd, string description, DateTime nowUtc)
     {
+        if (FailNextCheckout)
+        {
+            FailNextCheckout = false;
+            throw new HttpRequestException("Stripe Checkout unavailable (test).");
+        }
+
         _sessions[txnRef] = new GatewayResult(txnRef, amountVnd, true, "paid", $"pi_{Guid.NewGuid():N}");
         return Task.FromResult(new CheckoutInfo($"https://checkout.example.test/{txnRef}", nowUtc.AddMinutes(30)));
     }
