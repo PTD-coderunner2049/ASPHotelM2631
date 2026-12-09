@@ -1,0 +1,15 @@
+using ASPHotelM2631.Application.Admin.Rooms;
+using ASPHotelM2631.Application.Common;
+using ASPHotelM2631.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+namespace ASPHotelM2631.Infrastructure.Persistence.Admin.Rooms;
+public sealed class RoomAdminStore(AppDbContext db):IRoomAdminStore
+{
+ public async Task<IReadOnlyList<RoomDto>> ListAsync(int? f,int? t,string? s,bool? a)=>await db.Rooms.AsNoTracking().Where(x=>(!f.HasValue||x.Floor==f)&&(!t.HasValue||x.RoomTypeId==t)&&(!a.HasValue||x.IsActive==a)&&(string.IsNullOrWhiteSpace(s)||x.Status.ToString()==s)).OrderBy(x=>x.Floor).ThenBy(x=>x.RoomNumber).Select(x=>new RoomDto(x.Id,x.RoomNumber,x.Floor,x.RoomTypeId,x.RoomType.Name,x.Status.ToString(),x.IsActive)).ToListAsync();
+ public Task<RoomDto?> GetAsync(int id)=>db.Rooms.AsNoTracking().Where(x=>x.Id==id).Select(x=>new RoomDto(x.Id,x.RoomNumber,x.Floor,x.RoomTypeId,x.RoomType.Name,x.Status.ToString(),x.IsActive)).SingleOrDefaultAsync();
+ public Task<bool> NumberExistsAsync(string n,int? id=null)=>db.Rooms.AnyAsync(x=>x.RoomNumber.ToLower()==n.ToLower()&&(!id.HasValue||x.Id!=id)); public Task<bool> ActiveRoomTypeAsync(int id)=>db.RoomTypes.AnyAsync(x=>x.Id==id&&x.IsActive);
+ public async Task<OpResult<RoomDto>> SaveAsync(int? id,RoomRequest r){var x=id.HasValue?await db.Rooms.FindAsync(id):new Room();if(x is null)return OpResult<RoomDto>.NotFound("Không tìm thấy phòng.");if(id.HasValue&&x.RoomTypeId!=r.RoomTypeId&&(x.Status==RoomStatus.Occupied||await db.Bookings.AnyAsync(b=>b.RoomId==id&&b.CheckOutDate>=DateOnly.FromDateTime(DateTime.UtcNow)&&b.Status!=BookingStatus.Cancelled)))return OpResult<RoomDto>.Conflict("Không thể đổi loại phòng vì phòng đang được sử dụng.");x.RoomNumber=r.RoomNumber!.Trim();x.Floor=r.Floor;x.RoomTypeId=r.RoomTypeId;if(!id.HasValue)db.Rooms.Add(x);await db.SaveChangesAsync();return OpResult<RoomDto>.Ok((await GetAsync(x.Id))!);}
+ public async Task<OpResult<RoomDto>> SetStatusAsync(int id,string s){var x=await db.Rooms.FindAsync(id);if(x is null)return OpResult<RoomDto>.NotFound("Không tìm thấy phòng.");if(x.Status==RoomStatus.Occupied)return OpResult<RoomDto>.Conflict("Không thể đổi trạng thái phòng đang có khách.");x.Status=Enum.Parse<RoomStatus>(s);await db.SaveChangesAsync();return OpResult<RoomDto>.Ok((await GetAsync(id))!);}
+ public async Task<OpResult<RoomDto>> SetActiveAsync(int id,bool a){var x=await db.Rooms.FindAsync(id);if(x is null)return OpResult<RoomDto>.NotFound("Không tìm thấy phòng.");if(!a&&x.Status==RoomStatus.Occupied)return OpResult<RoomDto>.Conflict("Không thể vô hiệu hóa phòng đang có khách.");x.IsActive=a;await db.SaveChangesAsync();return OpResult<RoomDto>.Ok((await GetAsync(id))!);}
+ public async Task<OpResult<bool>> DeleteAsync(int id){var x=await db.Rooms.FindAsync(id);if(x is null)return OpResult<bool>.NotFound("Không tìm thấy phòng.");if(await db.Bookings.AnyAsync(b=>b.RoomId==id)||await db.RoomIncidents.AnyAsync(i=>i.RoomId==id))return OpResult<bool>.Conflict("Phòng đã có dữ liệu, hãy vô hiệu hóa thay vì xóa.");db.Rooms.Remove(x);await db.SaveChangesAsync();return OpResult<bool>.Ok(true);}
+}
