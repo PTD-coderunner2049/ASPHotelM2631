@@ -4,8 +4,6 @@ public enum BookingStatus { Pending, Held, Confirmed, CheckedIn, CheckedOut, Can
 
 public class Booking
 {
-    public const string WalkInSource = "WalkIn";
-    public const string PhoneSource = "Phone";
     public int Id { get; set; }
     public string Code { get; set; } = "";
     public int GuestId { get; set; }
@@ -22,8 +20,6 @@ public class Booking
     public BookingStatus Status { get; set; } = BookingStatus.Pending;
     public string Source { get; set; } = "Online";
     public string? CancelReason { get; set; }
-    public DateTimeOffset? CounterCancelledAt { get; set; }
-    public string? CounterCreatedByUserId { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public DateTime? HoldExpiresAt { get; set; }
     public DateTime? ActualCheckIn { get; set; }

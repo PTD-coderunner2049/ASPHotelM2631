@@ -144,12 +144,6 @@ public class Program
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();
         builder.Services.AddScoped<IBookingService, BookingService>();
-        builder.Services.AddScoped<EfCounterBookingStore>();
-        builder.Services.AddScoped<ICounterBookingStore>(services => services.GetRequiredService<EfCounterBookingStore>());
-        builder.Services.AddScoped<IGuestStore>(services => services.GetRequiredService<EfCounterBookingStore>());
-        builder.Services.AddScoped<GuestService>();
-        builder.Services.AddScoped<CounterBookingService>();
-        builder.Services.AddSingleton(TimeProvider.System);
 
         // Payment services
         builder.Services.AddScoped<IPaymentStore, PaymentStore>();

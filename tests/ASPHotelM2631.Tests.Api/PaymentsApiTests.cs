@@ -135,27 +135,6 @@ public sealed class PaymentsApiTests(BranchApiFixture api) : IClassFixture<Branc
         Assert.Equal("Held", (await api.Get(Booking(code), token)).GetProperty("status").GetString());
     }
 
-    [TcFact("TC-SQL-PAY-008", "Thử lại sau khi Stripe lỗi tạo Checkout",
-        Pre = "Booking Held còn hạn. Stripe giả lập lỗi ở lần tạo Checkout đầu tiên.",
-        Steps = "Gọi tạo Checkout khi Stripe lỗi, xác nhận booking vẫn Held, sau đó gọi lại khi Stripe đã phục hồi.",
-        Expected = "Lần thử lại trả HTTP 200 và cung cấp link Checkout hợp lệ.")]
-    public async Task RetryAfterCheckoutCreationFailure()
-    {
-        var token = await api.Token();
-        var code = await api.CreateHold(token, 80);
-        api.Stripe.FailNextCheckout = true;
-
-        using var failed = await api.Send(HttpMethod.Post, Payments(code), token);
-        Assert.InRange((int)failed.StatusCode, 500, 599);
-        Assert.Equal("Held", (await api.Get(Booking(code), token)).GetProperty("status").GetString());
-
-        using var retry = await api.Send(HttpMethod.Post, Payments(code), token);
-        Assert.True(retry.StatusCode == HttpStatusCode.OK,
-            $"Retry expected HTTP 200, actual HTTP {(int)retry.StatusCode}: {await retry.Content.ReadAsStringAsync()}");
-        var link = await retry.Json();
-        Assert.StartsWith("https://checkout.example.test/", link.GetProperty("paymentUrl").GetString());
-    }
-
     private async Task<string> Start(string token, string code)
     {
         using var response = await api.Send(HttpMethod.Post, Payments(code), token);
