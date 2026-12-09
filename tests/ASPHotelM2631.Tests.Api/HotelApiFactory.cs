@@ -28,6 +28,7 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
     public bool SeedRoles { get; init; } = true;
     // Keep integration tests out of Program's Development-only SQL migration path.
     public string EnvName { get; init; } = "Testing";
+    internal TimeProvider? Clock { get; init; }
     internal string? SqlConnectionString { get; init; }
     internal IPaymentGateway? PaymentGateway { get; init; }
 
@@ -56,6 +57,11 @@ public sealed class HotelApiFactory : WebApplicationFactory<ASPHotelM2631.Web.Pr
                 else options.UseSqlServer(SqlConnectionString);
             });
             services.RemoveAll<IEmailSender>();
+            if (Clock is { } clock)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(clock);
+            }
             services.AddSingleton<IEmailSender, CapturingEmailSender>();
             if (PaymentGateway is not null)
             {
