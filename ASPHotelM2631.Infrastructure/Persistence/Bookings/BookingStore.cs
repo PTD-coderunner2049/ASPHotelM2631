@@ -129,7 +129,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
         return guest;
     }
 
-    internal static string NewCode()
+    private static string NewCode()
     {
         var chars = new char[8];
         for (var i = 0; i < chars.Length; i++)
