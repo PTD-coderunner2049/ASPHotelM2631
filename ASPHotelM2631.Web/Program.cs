@@ -19,6 +19,8 @@ using ASPHotelM2631.Infrastructure.Persistence.Payments;
 using ASPHotelM2631.Application.Stays;
 using ASPHotelM2631.Infrastructure.Persistence.Stays;
 using ASPHotelM2631.Infrastructure.Persistence.Seeding;
+using ASPHotelM2631.Application.Admin.RoomTypes;
+using ASPHotelM2631.Infrastructure.Persistence.Admin.RoomTypes;
 using ASPHotelM2631.Infrastructure.Payments;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -140,6 +142,8 @@ public class Program
         builder.Services.AddScoped<IRoomOperationService, RoomOperationService>();
         builder.Services.AddScoped<IStayStore, StayStore>();
         builder.Services.AddScoped<IStayService, StayService>();
+        builder.Services.AddScoped<IRoomTypeAdminService, RoomTypeAdminService>();
+        builder.Services.AddScoped<IRoomTypeAdminStore, RoomTypeAdminStore>();
 
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();
