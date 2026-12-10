@@ -1,0 +1,58 @@
+@{
+    ViewData["Title"] = "Sơ đồ phòng";
+}
+
+<section class="demo-page" data-demo-page="rooms">
+    <header class="demo-header">
+        <div>
+            <span class="demo-eyebrow">VẬN HÀNH PHÒNG</span>
+            <h1>Sơ đồ &amp; buồng phòng</h1>
+            <p>Theo dõi trạng thái phòng và các sự cố cần xử lý.</p>
+        </div>
+    </header>
+    <div class="demo-banner">
+        <strong>Dữ liệu mô phỏng</strong> · Cập nhật chỉ lưu trong tab này, không thay đổi phòng thật.
+    </div>
+    <div class="demo-toolbar">
+        <div>
+            <h2>Sơ đồ phòng</h2>
+            <p>Chọn thao tác trên từng phòng</p>
+        </div>
+        <label>
+            Trạng thái
+            <select data-filter>
+                <option value="all">Tất cả</option>
+                <option>Trống sạch</option>
+                <option>Đang ở</option>
+                <option>Cần dọn</option>
+                <option>Bảo trì</option>
+            </select>
+        </label>
+    </div>
+    <p class="demo-message" data-message role="status" aria-live="polite" hidden></p>
+    <div class="demo-room-grid" data-list></div>
+    <div class="demo-toolbar">
+        <div>
+            <h2>Sự cố phòng</h2>
+            <p>Báo và đánh dấu xử lý sự cố mẫu</p>
+        </div>
+    </div>
+    <div class="demo-list" data-incidents></div>
+    <dialog class="demo-dialog" data-dialog>
+        <form data-incident-form>
+            <h2>Báo sự cố phòng <span data-room-number></span></h2>
+            <label>
+                Nội dung sự cố
+                <textarea name="description" maxlength="150" rows="3" required placeholder="Ví dụ: Điều hòa không hoạt động"></textarea>
+            </label>
+            <div class="demo-dialog-actions">
+                <button type="button" class="demo-button secondary" data-close>Đóng</button>
+                <button type="submit" class="demo-button primary">Ghi nhận mô phỏng</button>
+            </div>
+        </form>
+    </dialog>
+</section>
+
+@section Scripts {
+    <script src="~/js/demo-pages.js" asp-append-version="true"></script>
+}

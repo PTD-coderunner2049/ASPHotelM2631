@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "Tài chính và báo cáo";
+}
+
+<section class="demo-page" data-demo-page="finance">
+    <header class="demo-header">
+        <div>
+            <span class="demo-eyebrow">TÀI CHÍNH · BÁO CÁO</span>
+            <h1>Tổng quan tài chính</h1>
+            <p>Theo dõi giao dịch và đối soát của khách sạn.</p>
+        </div>
+    </header>
+    <div class="demo-banner"><strong>Dữ liệu mô phỏng</strong> · Các số liệu và giao dịch dưới đây chỉ để minh họa, không phải doanh thu thật.</div>
+    <div class="role-card-grid">
+        <article><small>DOANH THU MẪU</small><strong>12.250.000 ₫</strong><span>3 giao dịch thành công</span></article>
+        <article><small>ĐANG CHỜ ĐỐI SOÁT</small><strong>1.450.000 ₫</strong><span>1 giao dịch chờ xử lý</span></article>
+        <article><small>GIAO DỊCH MẪU</small><strong>04</strong><span>Trong danh sách bên dưới</span></article>
+    </div>
+    <div class="demo-toolbar">
+        <div><h2>Giao dịch gần đây</h2><p>Dữ liệu giao dịch mẫu</p></div>
+        <label>Trạng thái
+            <select data-finance-filter>
+                <option value="all">Tất cả</option>
+                <option>Thành công</option>
+                <option>Đang chờ</option>
+            </select>
+        </label>
+    </div>
+    <div class="demo-list" data-finance-list></div>
+</section>
+
+@section Scripts {
+    <script src="~/js/demo-pages.js" asp-append-version="true"></script>
+}

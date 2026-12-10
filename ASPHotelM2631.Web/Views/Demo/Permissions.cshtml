@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Kiểm tra quyền";
+}
+
+<section class="demo-page" data-demo-page="permissions">
+    <header class="demo-header">
+        <div>
+            <span class="demo-eyebrow">HỆ THỐNG</span>
+            <h1>Kiểm tra quyền truy cập</h1>
+            <p>Chọn vai trò và chức năng để xem kết quả mô phỏng.</p>
+        </div>
+    </header>
+    <div class="demo-banner">
+        <strong>Chỉ là mô phỏng giao diện</strong> · Bảng này không thay đổi quyền thật; backend phải kiểm tra quyền khi xử lý yêu cầu.
+    </div>
+    <form class="demo-panel demo-permission-form" data-permission-form>
+        <label>
+            Vai trò
+            <select name="role">
+                <option value="customer">Khách hàng</option>
+                <option value="receptionist">Lễ tân</option>
+                <option value="housekeeping">Buồng phòng</option>
+                <option value="accountant">Kế toán</option>
+                <option value="manager">Quản lý</option>
+                <option value="admin">Admin</option>
+            </select>
+        </label>
+        <label>
+            Chức năng
+            <select name="feature">
+                <option value="booking">Xem và đặt phòng cá nhân</option>
+                <option value="reception">Nghiệp vụ lễ tân</option>
+                <option value="rooms">Sơ đồ phòng và sự cố</option>
+                <option value="housekeeping">Cập nhật buồng phòng</option>
+                <option value="finance">Tài chính và báo cáo</option>
+                <option value="permissions">Quản lý quyền</option>
+            </select>
+        </label>
+        <button class="demo-button primary" type="submit">Kiểm tra</button>
+    </form>
+    <div class="demo-panel demo-permission-result" data-permission-result role="status" aria-live="polite">
+        Chọn vai trò và chức năng để bắt đầu.
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/demo-pages.js" asp-append-version="true"></script>
+}

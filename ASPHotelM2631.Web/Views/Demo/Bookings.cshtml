@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Đặt phòng của tôi";
+}
+
+<section class="demo-page" data-demo-page="bookings">
+    <header class="demo-header">
+        <div>
+            <span class="demo-eyebrow">AURORA HOTEL</span>
+            <h1>Đặt phòng của tôi</h1>
+            <p>Xem thông tin lưu trú và thực hành các thao tác đặt phòng.</p>
+        </div>
+        <a class="button" asp-controller="Booking" asp-action="Search">Tìm phòng</a>
+    </header>
+    <div class="demo-banner">
+        <strong>Dữ liệu mô phỏng</strong> · Các thao tác chỉ thay đổi dữ liệu trong tab này, không tác động booking thật hay thanh toán Stripe.
+    </div>
+    <div class="demo-toolbar">
+        <div>
+            <h2>Danh sách đặt phòng</h2>
+            <p>Các đặt phòng mẫu của bạn</p>
+        </div>
+        <label>
+            Trạng thái
+            <select data-filter>
+                <option value="all">Tất cả</option>
+                <option value="Chờ thanh toán">Chờ thanh toán</option>
+                <option value="Đã xác nhận">Đã xác nhận</option>
+                <option value="Đã hủy">Đã hủy</option>
+            </select>
+        </label>
+    </div>
+    <p class="demo-message" data-message role="status" aria-live="polite" hidden></p>
+    <div class="demo-list" data-list></div>
+</section>
+
+@section Scripts {
+    <script src="~/js/demo-pages.js" asp-append-version="true"></script>
+}

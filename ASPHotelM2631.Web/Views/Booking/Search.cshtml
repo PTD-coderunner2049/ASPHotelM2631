@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Tìm và đặt phòng";
+}
+
+<section class="booking-page">
+    <div class="booking-intro">
+        <div>
+            <p class="booking-eyebrow">AURORA HOTEL · ĐÀ NẴNG</p>
+            <h1>Tìm phòng cho kỳ nghỉ của bạn</h1>
+            <p>Chọn thời gian lưu trú và số lượng khách.</p>
+        </div>
+    </div>
+    <form class="booking-search-form" data-booking-search>
+        <label>
+            Nhận phòng
+            <input type="date" name="checkIn" required />
+        </label>
+        <label>
+            Trả phòng
+            <input type="date" name="checkOut" required />
+        </label>
+        <label>
+            Số khách
+            <input type="number" name="guests" min="1" max="20" value="2" required />
+        </label>
+        <button class="button booking-search-button">Tìm phòng</button>
+    </form>
+    <div class="booking-results-heading">
+        <h2>Phòng phù hợp</h2>
+    </div>
+    <p data-booking-message role="status">Chọn ngày để tìm phòng.</p>
+    <div class="room-results" data-booking-results></div>
+</section>
+
+@section Scripts {
+    <script src="~/js/booking-demo.js" asp-append-version="true"></script>
+}
