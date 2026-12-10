@@ -25,18 +25,33 @@
                 <a class="nav-link role-menu-item" data-roles="customer" asp-controller="Demo" asp-action="Bookings">Đặt phòng của tôi</a>
                 <a class="nav-link role-menu-item" data-roles="receptionist manager admin" asp-controller="Demo" asp-action="Operations">Đặt phòng lễ tân</a>
                 <a class="nav-link role-menu-item" data-roles="receptionist housekeeping manager admin" asp-controller="Demo" asp-action="Rooms">Sơ đồ &amp; buồng phòng</a>
-                <a class="nav-link role-menu-item" data-roles="accountant manager admin" href="#">Tài chính và báo cáo</a>
+                <a class="nav-link role-menu-item" data-roles="accountant manager admin" asp-controller="Demo" asp-action="Finance">Tài chính và báo cáo</a>
                 <span class="nav-label">HỆ THỐNG</span>
-                <a class="nav-link role-menu-item" data-roles="manager admin" href="#">Nhân viên</a>
+                <a class="nav-link role-menu-item" data-roles="manager admin" asp-controller="Demo" asp-action="Staff">Nhân viên</a>
                 <a class="nav-link role-menu-item" data-roles="admin manager" asp-controller="Demo" asp-action="Permissions">Kiểm tra quyền</a>
             </nav>
-            <div class="sidebar-footer">● Hệ thống đang hoạt động<br /><small>v0.1.0</small></div>
+            <div class="sidebar-footer">
+                ● Hệ thống đang hoạt động<br />
+                <small>v0.1.0</small>
+            </div>
         </aside>
         <main class="main-content">
             <header class="topbar">
-                <div class="property-switcher"><span class="hotel-dot"></span><span><strong>Aurora Hotel</strong><small>Đà Nẵng, Việt Nam</small></span></div>
+                <div class="property-switcher">
+                    <span class="hotel-dot"></span>
+                    <span>
+                        <strong>Aurora Hotel</strong>
+                        <small>Đà Nẵng, Việt Nam</small>
+                    </span>
+                </div>
                 <div class="topbar-actions">
-                    <div class="profile"><span class="avatar" data-user-avatar>MA</span><span><strong data-user-name>Minh Anh</strong><small data-user-role>Manager</small></span></div>
+                    <div class="profile">
+                        <span class="avatar" data-user-avatar>MA</span>
+                        <span>
+                            <strong data-user-name>Minh Anh</strong>
+                            <small data-user-role>Manager</small>
+                        </span>
+                    </div>
                     <a class="nav-link" asp-controller="Auth" asp-action="Login">Đăng nhập</a>
                     <button class="logout-button" data-demo-logout type="button">Đăng xuất</button>
                 </div>

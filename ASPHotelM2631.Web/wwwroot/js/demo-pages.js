@@ -6,12 +6,14 @@
         bookings: [
             { code:'AU-2501', guest:'Nguyễn Minh Anh', room:'201', type:'Deluxe King', from:'2026-12-22', to:'2026-12-24', status:'Chờ thanh toán', total:2900000 },
             { code:'AU-2502', guest:'Trần Gia Hân', room:'305', type:'Deluxe Twin', from:'2026-12-20', to:'2026-12-23', status:'Đã xác nhận', total:4950000 },
-            { code:'AU-2503', guest:'Lê Thanh Bình', room:'402', type:'Executive Suite', from:'2026-12-19', to:'2026-12-21', status:'Đang lưu trú', total:5600000 }
+            { code:'AU-2503', guest:'Lê Thanh Bình', room:'402', type:'Executive Suite', from:'2026-12-19', to:'2026-12-21', status:'Đang lưu trú', total:5600000 },
+            { code:'AU-2504', guest:'Nguyễn Minh Anh', room:'101', type:'Standard', from:'2026-11-15', to:'2026-11-17', status:'Đã trả phòng', total:1000000 }
         ],
         rooms: [
             {number:'101', type:'Standard', status:'Trống sạch'}, {number:'102', type:'Standard', status:'Cần dọn'},
             {number:'201', type:'Deluxe King', status:'Trống sạch'}, {number:'202', type:'Deluxe King', status:'Bảo trì'},
-            {number:'305', type:'Deluxe Twin', status:'Trống sạch'}, {number:'402', type:'Executive Suite', status:'Đang ở'}
+            {number:'305', type:'Deluxe Twin', status:'Trống sạch'}, {number:'402', type:'Executive Suite', status:'Đang ở'},
+            {number:'403', type:'Executive Suite', status:'Trống sạch'}
         ],
         incidents: [{id:1, room:'202', text:'Điều hòa cần kiểm tra', status:'Đang xử lý'}]
     };
@@ -19,6 +21,15 @@
     try { state = JSON.parse(sessionStorage.getItem(key)) || structuredClone(initial); }
     catch { state = structuredClone(initial); }
     const save = () => sessionStorage.setItem(key, JSON.stringify(state));
+    // Add new examples without resetting the changes already made in this tab.
+    if (Array.isArray(state.rooms) && !state.rooms.some(room => room.number === '403')) {
+        state.rooms.push(structuredClone(initial.rooms.find(room => room.number === '403')));
+        save();
+    }
+    if (Array.isArray(state.bookings) && !state.bookings.some(booking => booking.code === 'AU-2504')) {
+        state.bookings.push(structuredClone(initial.bookings.find(booking => booking.code === 'AU-2504')));
+        save();
+    }
     const make = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined && text !== null) node.textContent = String(text); if (className) node.className = className; return node; };
     const button = (label, action, style = 'secondary') => { const node = make('button', label, `demo-button ${style}`); node.type = 'button'; node.addEventListener('click', action); return node; };
     const message = text => { const node = page.querySelector('[data-message]'); if (node) { node.textContent = text; node.hidden = false; } };
@@ -132,8 +143,51 @@
         const allowed = permissions[form.elements.feature.value].includes(form.elements.role.value);
         const result = page.querySelector('[data-permission-result]'); result.textContent = allowed ? 'Được phép (mô phỏng): vai trò có quyền sử dụng chức năng này.' : 'Không được phép (mô phỏng): vai trò không có quyền sử dụng chức năng này.'; result.classList.toggle('denied', !allowed);
     });
+    const transactions = [
+        { code:'GD-001', customer:'Nguyễn Minh Anh', booking:'AU-2501', method:'Thẻ', amount:2900000, status:'Thành công' },
+        { code:'GD-002', customer:'Trần Gia Hân', booking:'AU-2502', method:'Chuyển khoản', amount:4950000, status:'Thành công' },
+        { code:'GD-003', customer:'Lê Thanh Bình', booking:'AU-2503', method:'Tiền mặt', amount:4400000, status:'Thành công' },
+        { code:'GD-004', customer:'Phạm Hoàng Nam', booking:'AU-2505', method:'Thẻ', amount:1450000, status:'Đang chờ' }
+    ];
+    const staff = [
+        { name:'Nguyễn Thu Hà', role:'Lễ tân', email:'letan@hotel.test', status:'Đang hoạt động' },
+        { name:'Lê Hoàng Nam', role:'Buồng phòng', email:'buongphong@hotel.test', status:'Đang hoạt động' },
+        { name:'Phạm Khánh Linh', role:'Kế toán', email:'ketoan@hotel.test', status:'Đang hoạt động' },
+        { name:'Minh Anh', role:'Quản lý', email:'manager@hotel.test', status:'Đang hoạt động' },
+        { name:'Quản trị viên', role:'Admin', email:'admin@hotel.test', status:'Đang hoạt động' }
+    ];
+    function renderFinance() {
+        const list = page.querySelector('[data-finance-list]');
+        const filter = page.querySelector('[data-finance-filter]').value;
+        list.replaceChildren();
+        const items = transactions.filter(item => filter === 'all' || item.status === filter);
+        if (!items.length) list.append(make('div', 'Không có giao dịch mẫu phù hợp.', 'demo-empty'));
+        items.forEach(item => {
+            const card = make('article', null, 'demo-card');
+            const top = make('div', null, 'demo-card-top');
+            const title = make('div');
+            title.append(make('h3', `${item.code} · ${item.customer}`), make('p', `Booking ${item.booking}`));
+            top.append(title, badge(item.status));
+            const details = make('div', null, 'demo-details');
+            details.append(line('Phương thức', item.method), line('Số tiền', money(item.amount)), line('Loại dữ liệu', 'Mô phỏng'));
+            card.append(top, details); list.append(card);
+        });
+    }
+    function renderStaff() {
+        const list = page.querySelector('[data-staff-list]');
+        const query = page.querySelector('[data-staff-search]').value.trim().toLocaleLowerCase('vi');
+        const items = staff.filter(item => `${item.name} ${item.role} ${item.email}`.toLocaleLowerCase('vi').includes(query));
+        list.replaceChildren();
+        if (!items.length) list.append(make('div', 'Không tìm thấy nhân viên mẫu.', 'demo-empty'));
+        items.forEach(item => {
+            const card = make('article', null, 'demo-incident');
+            const info = make('div');
+            info.append(make('strong', item.name), make('p', `${item.role} · ${item.email}`));
+            card.append(info, badge(item.status)); list.append(card);
+        });
+    }
     const banner = page.querySelector('.demo-banner');
-    if (banner && page.dataset.demoPage !== 'permissions') {
+    if (banner && ['bookings', 'operations', 'rooms'].includes(page.dataset.demoPage)) {
         const reset = button('Khôi phục dữ liệu mẫu', () => {
             if (!window.confirm('Khôi phục dữ liệu mô phỏng ban đầu trong tab này?')) return;
             state = structuredClone(initial); save();
@@ -147,4 +201,6 @@
     if (page.dataset.demoPage === 'bookings') { page.querySelector('[data-filter]').addEventListener('change', renderBookings); renderBookings(); }
     if (page.dataset.demoPage === 'operations') { page.querySelector('[data-search]').addEventListener('input', renderOperations); renderOperations(); }
     if (page.dataset.demoPage === 'rooms') { page.querySelector('[data-filter]').addEventListener('change', renderRooms); renderRooms(); }
+    if (page.dataset.demoPage === 'finance') { page.querySelector('[data-finance-filter]').addEventListener('change', renderFinance); renderFinance(); }
+    if (page.dataset.demoPage === 'staff') { page.querySelector('[data-staff-search]').addEventListener('input', renderStaff); renderStaff(); }
 })();

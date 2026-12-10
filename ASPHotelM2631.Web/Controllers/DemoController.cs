@@ -8,4 +8,6 @@ public sealed class DemoController : Controller
     public IActionResult Operations() => View();
     public IActionResult Rooms() => View();
     public IActionResult Permissions() => View();
+    public IActionResult Finance() => View();
+    public IActionResult Staff() => View();
 }

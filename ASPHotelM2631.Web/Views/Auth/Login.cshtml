@@ -1,9 +1,17 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
 @inject Microsoft.Extensions.Configuration.IConfiguration Config
-@{ Layout = "_AuthLayout"; ViewData["Title"] = "Đăng nhập"; }
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng nhập";
+}
+
 <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
 <div class="auth-card">
-    <div class="auth-heading"><p>CHÀO MỪNG TRỞ LẠI</p><h1>Đăng nhập</h1><span>Đăng nhập tài khoản Aurora Hotel.</span></div>
+    <div class="auth-heading">
+        <p>CHÀO MỪNG TRỞ LẠI</p>
+        <h1>Đăng nhập</h1>
+        <span>Đăng nhập tài khoản Aurora Hotel.</span>
+    </div>
     <form class="auth-form" data-login-form>
         <label for="login-identifier">Email hoặc số điện thoại</label>
         <input id="login-identifier" name="identifier" required autocomplete="username" />
@@ -15,7 +23,10 @@
     <section data-verification hidden>
         <form class="auth-form" data-otp-form>
             <p>Nhập mã xác thực đã gửi đến <strong data-verification-identifier></strong>.</p>
-            @if (Environment.IsDevelopment() && string.IsNullOrWhiteSpace(Config["Smtp:Host"])) { <small>Chế độ thử nghiệm: mã được ghi trong terminal chạy ứng dụng, chưa gửi email thật.</small> }
+            @if (Environment.IsDevelopment() && string.IsNullOrWhiteSpace(Config["Smtp:Host"]))
+            {
+                <small>Chế độ thử nghiệm: mã được ghi trong terminal chạy ứng dụng, chưa gửi email thật.</small>
+            }
             <label for="login-code">Mã xác thực gồm 6 chữ số</label>
             <input id="login-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
             <button class="auth-submit" type="submit">Xác thực email</button>
