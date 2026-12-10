@@ -53,13 +53,10 @@ public static class RoomSeeder
         _ = cancelledBooking;
         await db.SaveChangesAsync();
 
-        var breakfast = await EnsureServiceAsync(db, "Breakfast", "Daily breakfast", 150_000);
-        var airportTransfer = await EnsureServiceAsync(db, "Airport transfer", "One-way airport transfer", 300_000);
-        var laundry = await EnsureServiceAsync(db, "Laundry", "Laundry service", 100_000);
-        var minibar = await EnsureServiceAsync(db, "Minibar", "Minibar items", 80_000);
-        await EnsureServiceAsync(db, "Late checkout", "Late checkout fee", 250_000);
-        _ = airportTransfer;
-        await db.SaveChangesAsync();
+        await ServiceSeeder.SeedAsync(db);
+        var breakfast = await db.Services.SingleAsync(service => service.Name == "Breakfast");
+        var laundry = await db.Services.SingleAsync(service => service.Name == "Laundry");
+        var minibar = await db.Services.SingleAsync(service => service.Name == "Minibar");
 
         await EnsurePaymentAsync(db, checkedOutBooking, "Payment", "Cash", "Succeeded", 2_550_000, "TXN-DEMO-4001", "CASH-DEMO-4001", "00", now.AddDays(-2), now.AddDays(-2));
         await EnsurePaymentAsync(db, demoBooking, "Deposit", "Transfer", "Succeeded", 500_000, "TXN-DEMO-1234", "BANK-DEMO-1234", "00", now.AddDays(-1), now.AddDays(-1));
@@ -115,15 +112,6 @@ public static class RoomSeeder
         if (item is not null) return item;
         item = new Booking { Code = code, Guest = guest, RoomType = type, Room = room, CheckInDate = checkIn, CheckOutDate = checkOut, GuestCount = guests, NightlyRate = type.BasePrice, TotalAmount = type.BasePrice * (checkOut.DayNumber - checkIn.DayNumber), Status = status, Source = source, HoldExpiresAt = holdExpiresAt, CreatedAt = createdAt, ActualCheckIn = status is BookingStatus.CheckedIn or BookingStatus.CheckedOut ? createdAt : null, ActualCheckOut = status == BookingStatus.CheckedOut ? createdAt : null, CancelReason = status == BookingStatus.Cancelled ? "Demo cancellation" : null };
         db.Bookings.Add(item);
-        return item;
-    }
-
-    private static async Task<Service> EnsureServiceAsync(AppDbContext db, string name, string description, decimal price)
-    {
-        var item = await db.Services.SingleOrDefaultAsync(x => x.Name == name);
-        if (item is not null) return item;
-        item = new Service { Name = name, Description = description, UnitPrice = price };
-        db.Services.Add(item);
         return item;
     }
 
