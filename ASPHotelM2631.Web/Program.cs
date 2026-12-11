@@ -203,11 +203,13 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+        app.UseStaticFiles();
         app.UseRouting();
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
+        app.MapGet("/", () => Results.Redirect("/aurora/index.html"));
         app.MapControllers();
 
         // Apply migrations and seed development data.
