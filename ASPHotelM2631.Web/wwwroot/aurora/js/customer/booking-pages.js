@@ -78,16 +78,21 @@ export function renderBookingPage(page, ctx) {
     const canCancel = ["Held", "Pending", "Confirmed"].includes(
       booking.rawStatus,
     );
+    const canRequestMove = ["Pending", "Confirmed", "CheckedIn"].includes(
+      booking.rawStatus,
+    );
     return container(
       panel(
         `Chi tiết ${esc(booking.id)}`,
         `<div class="booking-meta">
       <div><strong>Khách:</strong> ${esc(booking.guest)}</div>
       <div><strong>Loại phòng:</strong> ${esc(booking.room)}</div>
-      <div><strong>Lưu trú:</strong> ${esc(booking.start)} → ${esc(booking.end)}</div>
+      <div><strong>Check-in:</strong> ${esc(booking.start)}</div>
+      <div><strong>Check-out:</strong> ${esc(booking.end)}</div>
       <div><strong>Tổng tiền:</strong> ${money(booking.total)}</div>
       <div>${pill(booking.status)}</div></div>
       <div class="actions">${canCancel ? btn("Thanh toán", "go", 6, "primary") : ""}
+      ${canRequestMove ? btn("Yêu cầu đổi phòng", "requestRoomChange", booking.id, "secondary") : ""}
       ${canCancel ? btn("Hủy booking", "cancelBooking", booking.id, "danger") : ""}</div>`,
       ),
     );

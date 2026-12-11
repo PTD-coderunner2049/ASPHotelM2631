@@ -6,7 +6,7 @@ export function renderRoomPage(page, ctx) {
   if (page === 0) {
     return `<section class="hero"><span class="hero-eyebrow">Aurora Hotel · Stay Your Way</span>
       <h1>Kỳ nghỉ đáng nhớ bắt đầu từ đây</h1>
-      <p class="hero-sub">Khám phá phòng trống và giá phòng từ dữ liệu khách sạn.</p></section>
+      <p class="hero-sub">Chúng tôi ở đây để phục vụ bạn</p></section>
       <div class="searchbox">${searchForm(ctx)}</div>
       ${container(`<div class="sectionhead"><div><h2>Phòng nghỉ nổi bật</h2>
         <p class="muted">Lựa chọn cho kỳ nghỉ của bạn</p></div>${btn("Xem tất cả", "go", 1)}</div>
