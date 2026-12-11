@@ -26,12 +26,32 @@ public static class RoomSeeder
         var suite = await EnsureRoomTypeAsync(db, "Suite", "Suite room", 4, 1_500_000, "Wi-Fi, Air conditioning, Minibar, Living room", true);
         await EnsureRoomTypeAsync(db, "Retired", "Inactive room type for catalog testing", 2, 100_000, "Wi-Fi", false);
 
-        await EnsureRoomAsync(db, "101", 1, standard);
-        await EnsureRoomAsync(db, "102", 1, standard);
-        await EnsureRoomAsync(db, "103", 1, standard, RoomStatus.Maintenance);
-        await EnsureRoomAsync(db, "201", 2, deluxe);
-        await EnsureRoomAsync(db, "202", 2, deluxe);
-        await EnsureRoomAsync(db, "301", 3, suite);
+        var existingRoomNumbers = (await db.Rooms.Select(room => room.RoomNumber).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var floor = 1; floor <= 9; floor++)
+        {
+            var roomType = ((floor - 1) % 3) switch
+            {
+                0 => standard,
+                1 => deluxe,
+                _ => suite
+            };
+
+            for (var roomOnFloor = 1; roomOnFloor <= 5; roomOnFloor++)
+            {
+                var number = $"{floor}{roomOnFloor:00}";
+                if (existingRoomNumbers.Add(number))
+                    db.Rooms.Add(new Room
+                    {
+                        RoomNumber = number,
+                        Floor = floor,
+                        RoomType = roomType,
+                        Status = floor == 1 && roomOnFloor == 3
+                            ? RoomStatus.Maintenance
+                            : RoomStatus.Available
+                    });
+            }
+        }
         await db.SaveChangesAsync();
 
         var customer = await users.FindByNameAsync("khach@hotel.test");
@@ -90,11 +110,6 @@ public static class RoomSeeder
         item = new RoomType { Name = name, Description = description, Amenities = amenities, MaxGuests = maxGuests, BasePrice = basePrice, IsActive = isActive };
         db.RoomTypes.Add(item);
         return item;
-    }
-
-    private static async Task EnsureRoomAsync(AppDbContext db, string number, int floor, RoomType type, RoomStatus status = RoomStatus.Available)
-    {
-        if (!await db.Rooms.AnyAsync(x => x.RoomNumber == number)) db.Rooms.Add(new Room { RoomNumber = number, Floor = floor, RoomType = type, Status = status });
     }
 
     private static async Task<Guest> EnsureGuestAsync(AppDbContext db, ApplicationUser? user, string name, string phone, string email, string idNumber)
