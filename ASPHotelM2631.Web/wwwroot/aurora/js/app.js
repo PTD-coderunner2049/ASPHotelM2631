@@ -45,8 +45,10 @@ function nav(indices) {
 
 function render() {
   const session = getSession();
-  const brand =
-    '<a class="brand" href="customer.html">aurora<span>hotel.</span></a>';
+  const isPublic = ["customer", "account"].includes(role);
+  const brand = isPublic
+    ? '<a class="brand" href="customer.html">aurora<span>hotel.</span></a>'
+    : '<span class="brand">aurora<span>hotel.</span></span>';
   const identity = session
     ? `<span>${esc(session.user.fullName)} (${esc(session.user.role)})</span>
        <button type="button" data-click="logout">Đăng xuất</button>`
@@ -79,10 +81,12 @@ function render() {
 }
 
 function go(index) {
+  delete ctx.modal;
+  delete ctx.moveRooms;
   page = Math.max(0, Math.min(pages.length - 1, Number(index) || 0));
   if (location.hash !== `#${page}`) location.hash = page;
   render();
-  if (role === "reception" && page === 2) {
+  if (role === "reception" && page === 1) {
     loadWalkinAvailability().catch((error) => toast(error.message));
   }
   scrollTo(0, 0);

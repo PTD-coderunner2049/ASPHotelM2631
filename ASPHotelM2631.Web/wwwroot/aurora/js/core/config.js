@@ -15,17 +15,7 @@ export const roles = {
   account: ["Tài khoản", ["Đăng nhập", "Đăng ký", "Xác thực OTP"]],
   reception: [
     "Lễ tân",
-    [
-      "Tổng quan",
-      "Quản lý khách",
-      "Đặt phòng tại quầy",
-      "Danh sách booking",
-      "Chi tiết booking",
-      "Check-in",
-      "Check-out",
-      "Gia hạn",
-      "Đổi phòng",
-    ],
+    ["Tổng quan", "Đặt phòng tại quầy", "Danh sách booking"],
   ],
   housekeeping: [
     "Buồng phòng",
