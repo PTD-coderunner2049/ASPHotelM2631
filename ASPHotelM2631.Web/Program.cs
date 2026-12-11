@@ -186,7 +186,8 @@ public class Program
                     }));
         });
 
-        builder.Services.AddControllersWithViews();
+        builder.Services.AddControllers();
+        builder.Services.AddProblemDetails();
 
         var app = builder.Build();
 
@@ -197,7 +198,7 @@ public class Program
         }
         else
         {
-            app.UseExceptionHandler("/Home/Error");
+            app.UseExceptionHandler();
             app.UseHsts();
         }
 
@@ -207,15 +208,7 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapStaticAssets();
-        app.MapControllerRoute(
-            name: "dashboard",
-            pattern: "Dashboard/{action=Index}/{id?}",
-            defaults: new { controller = "Dashboard" });
-        app.MapControllerRoute(
-            name: "default",
-            pattern: "{controller=Booking}/{action=Search}/{id?}")
-            .WithStaticAssets();
+        app.MapControllers();
 
         // Apply migrations and seed development data.
         if (app.Environment.IsDevelopment())
