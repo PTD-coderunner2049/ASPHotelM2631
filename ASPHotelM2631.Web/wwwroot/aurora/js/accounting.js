@@ -1,9 +1,11 @@
 import { api, clearSession, getSession, query } from "./core/api.js";
 import { esc, money } from "./core/store.js";
 import { table, pill, toast } from "./core/ui.js";
+import { downloadInvoicePdf } from "./accounting-pdf.js";
 
 const app = document.getElementById("app");
 const session = getSession();
+const page = document.body.dataset.accountingPage || "invoices";
 const codeState = { code: "", bill: null, services: [] };
 const today = new Date().toISOString().slice(0, 10);
 
@@ -14,16 +16,20 @@ function layout(content) {
       <span class="brand">aurora<span>hotel.</span></span>
       <p class="sidebar-subtitle">Kế toán</p>
       <nav>
-        <a href="#invoices">Hóa đơn</a>
-        <a href="#revenue">Doanh thu</a>
-        <a href="#reconciliation">Đối soát Stripe</a>
+        <a href="accounting.html" class="${page === "invoices" ? "active" : ""}">Hóa đơn</a>
+        <a href="accounting-revenue.html" class="${page === "revenue" ? "active" : ""}">Doanh thu</a>
+        <a href="accounting-reconciliation.html" class="${page === "reconciliation" ? "active" : ""}">Đối soát Stripe</a>
       </nav>
     </aside>
     <main class="main">
       <header class="top"><strong>Quản lý tài chính</strong>
         <div class="actions"><span>${esc(name)}</span>
           <button type="button" id="logout">Đăng xuất</button></div></header>
-      <div class="container"><h1>Kế toán</h1>${content}</div>
+      <div class="container"><h1>${esc({
+        invoices: "Hóa đơn và thanh toán",
+        revenue: "Báo cáo doanh thu",
+        reconciliation: "Đối soát giao dịch Stripe",
+      }[page] || "Kế toán")}</h1>${content}</div>
     </main>
   </div>`;
   document.getElementById("logout").addEventListener("click", async () => {
@@ -76,7 +82,7 @@ function billView(bill) {
       esc(item.status),
     ]),
   );
-  return `<div class="invoice-print">
+  return `<div class="invoice-summary">
     <h3>Hóa đơn · ${esc(bill.code)}</h3>
     <p>Khách: ${esc(bill.guest)} · Booking: ${esc(bill.bookingStatus)}</p>
     <div class="accounting-totals">
@@ -90,7 +96,7 @@ function billView(bill) {
     <h3>Thanh toán</h3>${payments}
   </div>
   <div class="accounting-actions">
-    ${bill.invoiceId ? `<button type="button" id="print-invoice">In / xuất PDF</button>` : `<button type="button" id="issue-invoice">Lập hóa đơn</button>`}
+    ${bill.invoiceId ? `<button type="button" id="download-invoice">Tải hóa đơn PDF</button>` : `<button type="button" id="issue-invoice">Lập hóa đơn</button>`}
   </div>
   ${bill.invoiceId ? `<form id="adjust-form" class="accounting-form">
     <h3>Điều chỉnh tiền phòng</h3>
@@ -152,26 +158,33 @@ async function start() {
       '<a class="btn-link" href="account.html#0">Đăng nhập</a>'));
     return;
   }
-  layout(
-    section("invoices", "Hóa đơn và thanh toán",
+  if (page === "invoices") {
+    layout(section("invoices", "Tra cứu hóa đơn",
       `<form id="lookup-form" class="accounting-form">
         <label>Mã booking<input id="booking-code" name="code" placeholder="Nhập mã booking" required /></label>
         <button>Tra cứu</button></form>
       <div id="bill">${billView(null)}</div>
-      <h3>Hóa đơn gần đây</h3><div id="invoice-list">Đang tải...</div>`) +
-    section("revenue", "Báo cáo doanh thu",
+      <h3>Hóa đơn gần đây</h3><div id="invoice-list">Đang tải...</div>`));
+    codeState.services = await api("/api/services");
+    await refreshInvoices();
+    return;
+  }
+
+  if (page === "revenue") {
+    layout(section("revenue", "Doanh thu theo ngày",
       `<form id="revenue-form" class="accounting-form">
         <label>Từ ngày<input name="from" type="date" required /></label>
         <label>Đến ngày<input name="to" type="date" value="${today}" required /></label>
-        <button>Xem báo cáo</button></form><div id="revenue-result"></div>`) +
-    section("reconciliation", "Đối soát giao dịch Stripe",
-      '<p>So sánh trạng thái và số tiền thanh toán với cổng Stripe.</p><button type="button" id="reconcile">Đối soát</button><div id="reconciliation-result"></div>')
-  );
-  const from = new Date();
-  from.setDate(from.getDate() - 30);
-  document.querySelector('[name="from"]').value = from.toISOString().slice(0, 10);
-  codeState.services = await api("/api/services");
-  await Promise.all([refreshInvoices(), refreshRevenue()]);
+        <button>Xem báo cáo</button></form><div id="revenue-result"></div>`));
+    const from = new Date();
+    from.setDate(from.getDate() - 30);
+    document.querySelector('[name="from"]').value = from.toISOString().slice(0, 10);
+    await refreshRevenue();
+    return;
+  }
+
+  layout(section("reconciliation", "Giao dịch qua Stripe",
+    '<p>So sánh trạng thái và số tiền thanh toán với cổng Stripe.</p><button type="button" id="reconcile">Đối soát</button><div id="reconciliation-result"></div>'));
 }
 
 app.addEventListener("click", async (event) => {
@@ -183,7 +196,7 @@ app.addEventListener("click", async (event) => {
       await api(`/api/accounting/bookings/${encodeURIComponent(codeState.code)}/invoice`,
         { method: "POST", auth: true });
       await Promise.all([loadBill(codeState.code), refreshInvoices()]);
-    } else if (button.id === "print-invoice") window.print();
+    } else if (button.id === "download-invoice") await downloadInvoicePdf(codeState.bill);
     else if (button.id === "reconcile") await refreshReconciliation();
   } catch (error) {
     toast(error.message);
@@ -209,7 +222,7 @@ app.addEventListener("submit", async (event) => {
     } else if (form.id === "payment-form") {
       await api(`/api/accounting/bookings/${encodeURIComponent(codeState.code)}/payments`,
         { method: "POST", auth: true, body: { amount: Number(values.amount), method: values.method, reference: values.reference } });
-      await Promise.all([loadBill(codeState.code), refreshInvoices(), refreshRevenue()]);
+      await Promise.all([loadBill(codeState.code), refreshInvoices()]);
     }
   } catch (error) {
     toast(error.message);

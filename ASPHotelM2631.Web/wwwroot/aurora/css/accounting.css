@@ -40,33 +40,10 @@
   color: var(--navy-900);
 }
 
-.invoice-print h3 {
+.invoice-summary h3 {
   margin-top: 22px;
 }
 
 .accounting-actions {
   margin: 18px 0;
-}
-
-@media print {
-  .sidebar,
-  .top,
-  .main > .container > h1,
-  .panel:not(#invoices),
-  #lookup-form,
-  #invoice-list,
-  .accounting-actions,
-  .accounting-form,
-  #invoices > h3 {
-    display: none !important;
-  }
-
-  .shell {
-    display: block;
-  }
-
-  .panel {
-    border: 0;
-    box-shadow: none;
-  }
 }

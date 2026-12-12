@@ -75,6 +75,7 @@ public sealed class AccountingInvoicesController(AppDbContext db) : AccountingCo
             BookingStatus = booking.Status.ToString(),
             InvoiceId = invoice?.InvoiceId,
             InvoiceStatus = invoice?.Status.ToString(),
+            IssuedAt = invoice?.IssuedAt,
             RoomAmount = invoice?.RoomAmount ?? booking.TotalAmount,
             ServiceAmount = invoice?.ServiceAmount ?? serviceTotal,
             TotalAmount = total,
