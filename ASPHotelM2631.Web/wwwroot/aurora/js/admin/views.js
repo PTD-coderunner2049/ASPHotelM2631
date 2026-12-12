@@ -8,7 +8,6 @@ const roleOptions = [
   { value: "BuongPhong", label: "Buồng phòng" },
   { value: "KeToan", label: "Kế toán" },
   { value: "Manager", label: "Quản lý" },
-  { value: "Admin", label: "Quản trị" },
 ];
 
 function adminForm(key, record) {
@@ -54,7 +53,7 @@ function adminForm(key, record) {
     );
   return (
     field("name", "Họ tên", "text", record?.name) +
-    field("email", "Email", "email", record?.email) +
+    field("email", "Email", "email", record?.email, record ? "readonly" : "") +
     field("phone", "Số điện thoại", "tel", record?.phone, "", false) +
     select("role", "Vai trò", roleOptions, record?.role)
   );
@@ -83,7 +82,12 @@ export function admin(page, ctx) {
       key === "rooms"
         ? [esc(item.number), esc(item.name), esc(item.floor), pill(item.status)]
         : key === "employees"
-          ? [esc(item.id), esc(item.name), esc(item.email), esc(item.role)]
+          ? [
+              esc(item.id),
+              esc(item.name),
+              esc(item.email),
+              esc(roleOptions.find((role) => role.value === item.role)?.label || item.role),
+            ]
           : [
               esc(item.id),
               esc(item.name),
@@ -93,18 +97,28 @@ export function admin(page, ctx) {
     return [
       ...values,
       `<div class="actions">${btn("Sửa", "edit", item.id)}
+      ${key === "employees" ? btn("Đặt lại mật khẩu", "resetStaffPassword", item.id) : ""}
       ${btn("Xóa", "delete", `${key}:${item.id}`, "danger")}</div>`,
     ];
   });
 
   return wrap(
+    (key === "employees" && ctx.issuedStaff
+      ? panel(
+          "Tài khoản vừa cấp",
+          `<p>Email: <strong>${esc(ctx.issuedStaff.staff.email)}</strong></p>
+          <p>Mật khẩu tạm: <code class="issued-password">${esc(ctx.issuedStaff.temporaryPassword)}</code></p>
+          <p class="muted">Hãy lưu mật khẩu để bàn giao cho nhân viên. Mật khẩu chỉ hiển thị lần này.</p>
+          ${btn("Đóng thông tin", "dismissStaffPassword")}`,
+        )
+      : "") +
     panel(
       `Quản lý ${title.toLowerCase()}`,
       form(
         adminForm(key, record) +
           `<input type="hidden" name="collection" value="${key}">`,
         "crud",
-        record ? "Cập nhật" : "Thêm mới",
+        record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới",
       ) +
         (record ? btn("Hủy chỉnh sửa", "cancelEdit") : "") +
         `<div class="spacer"></div>${table([...columns, "Thao tác"], rows)}`,

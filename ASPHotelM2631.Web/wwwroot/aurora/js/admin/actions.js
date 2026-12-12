@@ -40,7 +40,7 @@ export async function saveAdmin(values, { ctx, reload }) {
     };
   } else {
     body = editing
-      ? { fullName: values.name, email: values.email, phone: values.phone }
+      ? { fullName: values.name, phone: values.phone }
       : {
           fullName: values.name,
           email: values.email,
@@ -54,9 +54,7 @@ export async function saveAdmin(values, { ctx, reload }) {
     auth: true,
   });
   if (key === "employees" && !editing && result?.temporaryPassword) {
-    alert(
-      `Mật khẩu tạm của ${result.staff.email}: ${result.temporaryPassword}\nHãy lưu lại để bàn giao cho nhân viên.`,
-    );
+    ctx.issuedStaff = result;
   }
   if (key === "employees" && editing) {
     const old = db.employees.find((item) => item.id === ctx.edit);

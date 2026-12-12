@@ -198,6 +198,73 @@
 }
 
 /* Housekeeping Room Tiles */
+.housekeeping-groups {
+  display: grid;
+  gap: 22px;
+}
+
+.housekeeping-group {
+  border: 1px solid var(--border-light);
+  border-left: 6px solid var(--group-color);
+  border-radius: var(--radius-md);
+  background: var(--group-bg);
+  padding: 20px;
+}
+
+.housekeeping-group--dirty {
+  --group-color: #b45309;
+  --group-bg: #fffbeb;
+}
+
+.housekeeping-group--cleaning {
+  --group-color: #1d4ed8;
+  --group-bg: #eff6ff;
+}
+
+.housekeeping-group--issue {
+  --group-color: #b91c1c;
+  --group-bg: #fef2f2;
+}
+
+.housekeeping-group--clean {
+  --group-color: #15803d;
+  --group-bg: #f0fdf4;
+}
+
+.housekeeping-group--occupied {
+  --group-color: #475569;
+  --group-bg: #f8fafc;
+}
+
+.housekeeping-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.housekeeping-group-header h3 {
+  margin-bottom: 4px;
+  font-size: 20px;
+}
+
+.housekeeping-group-header p,
+.housekeeping-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.housekeeping-count {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--group-color);
+  color: white;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .roomtile {
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
@@ -240,6 +307,14 @@
 
 .roomtile.issue {
   border-top: 4px solid #dc2626;
+}
+
+.roomtile.cleaning {
+  border-top: 4px solid #1d4ed8;
+}
+
+.roomtile.occupied {
+  border-top: 4px solid #475569;
 }
 
 /* Toolbar */

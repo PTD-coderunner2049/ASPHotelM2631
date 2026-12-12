@@ -21,6 +21,8 @@ const actions = {
   resolve: operationsActions.resolveIncident,
   edit: adminActions.editAdminItem,
   cancelEdit: adminActions.cancelAdminEdit,
+  dismissStaffPassword: adminActions.dismissStaffPassword,
+  resetStaffPassword: adminActions.resetStaffPassword,
   delete: adminActions.deleteAdminItem,
   requestRoomChange: bookingActions.requestRoomChange,
   cancelBooking: bookingActions.cancelBooking,

@@ -10,6 +10,21 @@ export function cancelAdminEdit(id, dependencies) {
   dependencies.render();
 }
 
+export function dismissStaffPassword(id, dependencies) {
+  delete dependencies.ctx.issuedStaff;
+  dependencies.render();
+}
+
+export async function resetStaffPassword(id, dependencies) {
+  if (!confirm("Đặt lại mật khẩu cho nhân viên này?")) return;
+  const result = await api(`/api/admin/staff/${encodeURIComponent(id)}/reset-password`, {
+    method: "POST",
+    auth: true,
+  });
+  dependencies.ctx.issuedStaff = result;
+  dependencies.render();
+}
+
 export async function deleteAdminItem(id, dependencies) {
   const [key, itemId] = id.split(":");
   const route = {

@@ -6,8 +6,12 @@ function roomTile(room) {
   const statusClass =
     room.status === "Sạch"
       ? "clean"
+      : room.status === "Đang dọn"
+        ? "cleaning"
       : room.status === "Sự cố"
         ? "issue"
+        : room.status === "Đang ở"
+          ? "occupied"
         : "dirty";
   const canFinishCleaning = ["Cần dọn", "Đang dọn"].includes(room.status);
 
@@ -50,13 +54,56 @@ function issueModal(ctx) {
 export function housekeeping(page, ctx = {}) {
   if (page === 0) return wrap(dashboard("housekeeping"));
 
-  const rooms = db.rooms.filter(
-    (room) => page === 1 || ["Cần dọn", "Đang dọn"].includes(room.status),
-  );
   const title = page === 1 ? "Sơ đồ phòng" : "Danh sách cần dọn";
-  const tiles =
-    rooms.map(roomTile).join("") || "<p>Không có phòng phù hợp.</p>";
+  const groups = [
+    {
+      status: "Cần dọn",
+      title: "Phòng cần dọn",
+      description: "Ưu tiên dọn trước khi đón khách hoặc sau khi khách trả phòng.",
+      tone: "dirty",
+    },
+    {
+      status: "Đang dọn",
+      title: "Phòng đang dọn",
+      description: "Đánh dấu đã dọn khi phòng sẵn sàng sử dụng.",
+      tone: "cleaning",
+    },
+    {
+      status: "Sự cố",
+      title: "Phòng có sự cố",
+      description: "Theo dõi phòng cần xử lý; gửi báo cáo cho lễ tân và quản trị.",
+      tone: "issue",
+    },
+    ...(page === 1
+      ? [
+          {
+            status: "Sạch",
+            title: "Phòng sạch",
+            description: "Phòng đã sẵn sàng.",
+            tone: "clean",
+          },
+          {
+            status: "Đang ở",
+            title: "Phòng đang ở",
+            description: "Phòng hiện có khách lưu trú.",
+            tone: "occupied",
+          },
+        ]
+      : []),
+  ];
+  const sections = groups
+    .map(({ status, title: groupTitle, description, tone }) => {
+      const rooms = db.rooms.filter((room) => room.status === status);
+      return `<section class="housekeeping-group housekeeping-group--${tone}" aria-label="${esc(groupTitle)}">
+        <div class="housekeeping-group-header">
+          <div><h3>${esc(groupTitle)}</h3><p>${esc(description)}</p></div>
+          <strong class="housekeeping-count" aria-label="${rooms.length} phòng">${rooms.length} phòng</strong>
+        </div>
+        ${rooms.length ? `<div class="grid">${rooms.map(roomTile).join("")}</div>` : '<p class="housekeeping-empty">Không có phòng trong nhóm này.</p>'}
+      </section>`;
+    })
+    .join("");
   return wrap(
-    panel(title, `<div class="grid">${tiles}</div>`) + issueModal(ctx),
+    panel(title, `<div class="housekeeping-groups">${sections}</div>`) + issueModal(ctx),
   );
 }

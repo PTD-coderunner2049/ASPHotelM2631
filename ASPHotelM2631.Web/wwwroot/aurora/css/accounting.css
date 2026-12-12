@@ -1,0 +1,72 @@
+.accounting-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+.accounting-form label {
+  min-width: min(220px, 100%);
+  flex: 1;
+}
+
+.accounting-form button {
+  min-height: 42px;
+}
+
+.accounting-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 18px 0 26px;
+}
+
+.accounting-totals > div {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.accounting-totals small,
+.accounting-totals strong {
+  display: block;
+}
+
+.accounting-totals strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy-900);
+}
+
+.invoice-print h3 {
+  margin-top: 22px;
+}
+
+.accounting-actions {
+  margin: 18px 0;
+}
+
+@media print {
+  .sidebar,
+  .top,
+  .main > .container > h1,
+  .panel:not(#invoices),
+  #lookup-form,
+  #invoice-list,
+  .accounting-actions,
+  .accounting-form,
+  #invoices > h3 {
+    display: none !important;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .panel {
+    border: 0;
+    box-shadow: none;
+  }
+}

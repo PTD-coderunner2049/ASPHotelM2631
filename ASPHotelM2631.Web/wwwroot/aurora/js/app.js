@@ -22,7 +22,7 @@ const roleRoutes = {
   BuongPhong: "housekeeping",
   Manager: "admin",
   Admin: "admin",
-  KeToan: "account",
+  KeToan: "accounting",
 };
 
 function canOpenRole() {
@@ -106,6 +106,7 @@ function go(index) {
   delete ctx.moveRooms;
   delete ctx.issueRoomId;
   page = Math.max(0, Math.min(pages.length - 1, Number(index) || 0));
+  if (role === "admin" && page !== 4) delete ctx.issuedStaff;
   if (location.hash !== `#${page}`) location.hash = page;
   render();
   if (isLiveOperationsPage()) void refreshLiveOperations();
@@ -201,6 +202,7 @@ window.addEventListener("hashchange", () => {
   const target = Number(location.hash.slice(1));
   if (Number.isInteger(target) && target >= 0 && target < pages.length) {
     page = target;
+    if (role === "admin" && page !== 4) delete ctx.issuedStaff;
     render();
   }
 });
