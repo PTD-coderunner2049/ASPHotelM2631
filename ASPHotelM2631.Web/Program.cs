@@ -224,6 +224,7 @@ public class Program
             await services.GetRequiredService<AppDbContext>().Database.MigrateAsync();
             await IdentitySeeder.SeedAsync(services, includeTestUsers: true);
             await RoomSeeder.SeedAsync(app.Services);
+            await DemoScenarioSeeder.SeedAsync(services);
         }
 
         app.Run();
