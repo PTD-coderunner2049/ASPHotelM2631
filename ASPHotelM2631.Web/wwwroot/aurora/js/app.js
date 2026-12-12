@@ -208,6 +208,14 @@ window.addEventListener("hashchange", () => {
 });
 
 async function start() {
+  if (role === "account") {
+    const destination = roleRoutes[getSession()?.user?.role];
+    if (destination) {
+      location.replace(`${destination}.html`);
+      return;
+    }
+  }
+
   app.innerHTML =
     '<div class="container"><p>Đang tải dữ liệu từ database...</p></div>';
   try {
