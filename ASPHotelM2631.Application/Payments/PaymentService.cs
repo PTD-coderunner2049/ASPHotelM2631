@@ -9,11 +9,20 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
         if (code != StartCode.Ok || pending is null)
             return new StartOutcome(code, Error: error);
 
-        var checkout = await gateway.CreateCheckoutAsync(
-            pending.TxnRef,
-            pending.Amount,
-            $"Booking {pending.BookingCode}",
-            nowUtc);
+        CheckoutInfo checkout;
+        try
+        {
+            checkout = await gateway.CreateCheckoutAsync(
+                pending.TxnRef,
+                pending.Amount,
+                $"Booking {pending.BookingCode}",
+                nowUtc);
+        }
+        catch
+        {
+            await store.FailPendingAsync(pending.TxnRef);
+            throw;
+        }
 
         return new StartOutcome(
             StartCode.Ok,

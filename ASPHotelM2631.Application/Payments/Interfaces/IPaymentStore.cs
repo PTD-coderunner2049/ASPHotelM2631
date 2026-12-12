@@ -7,6 +7,8 @@ public interface IPaymentStore
         string bookingCode,
         DateTime nowUtc);
 
+    Task FailPendingAsync(string txnRef);
+
     Task<ApplyCode> ApplyAsync(GatewayResult result, DateTime nowUtc);
 
     Task<PaymentResultDto?> GetResultAsync(string txnRef);

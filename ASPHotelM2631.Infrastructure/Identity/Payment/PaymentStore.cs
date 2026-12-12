@@ -60,6 +60,11 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             new PendingPayment(bookingCode, payment.TxnRef, payment.Amount, currentBooking.HoldExpiresAt.Value), null);
     }
 
+    public async Task FailPendingAsync(string txnRef) =>
+        await db.Payments
+            .Where(payment => payment.TxnRef == txnRef && payment.Status == "Pending")
+            .ExecuteUpdateAsync(update => update.SetProperty(payment => payment.Status, "Failed"));
+
     public async Task<ApplyCode> ApplyAsync(GatewayResult r, DateTime now)
     {
         var pay = await db.Payments.AsNoTracking()

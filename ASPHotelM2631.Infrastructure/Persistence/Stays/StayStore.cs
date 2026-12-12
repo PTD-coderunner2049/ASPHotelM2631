@@ -142,7 +142,16 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             if (booking.RoomId is { } roomId && !await FreeRooms(booking, booking.CheckOutDate, newCheckOut).AnyAsync(room => room.Id == roomId))
                 return "Phòng hiện tại đã được gán cho khách khác (hoặc đang bảo trì). Hãy đổi phòng trước.";
 
-            booking.TotalAmount += booking.NightlyRate * (newCheckOut.DayNumber - booking.CheckOutDate.DayNumber);
+            var rates = await db.SeasonalRates.AsNoTracking()
+                .Where(rate => rate.RoomTypeId == booking.RoomTypeId
+                    && rate.Start < newCheckOut
+                    && rate.End >= booking.CheckOutDate)
+                .OrderByDescending(rate => rate.Start)
+                .ThenByDescending(rate => rate.Id)
+                .ToListAsync();
+            for (var night = booking.CheckOutDate; night < newCheckOut; night = night.AddDays(1))
+                booking.TotalAmount += rates.FirstOrDefault(rate =>
+                    rate.Start <= night && rate.End >= night)?.NightlyRate ?? booking.NightlyRate;
             booking.CheckOutDate = newCheckOut;
             return null;
         });
