@@ -1,6 +1,12 @@
 import { db, esc, money, date } from "../core/store.js";
 import { field, select, panel, form, pill, btn } from "../core/ui.js";
-import { wrap, roomOptions, bookingTable, dashboard } from "./shared.js";
+import {
+  wrap,
+  roomOptions,
+  bookingTable,
+  dashboard,
+  incidentPanel,
+} from "./shared.js";
 
 function moveModal(booking, ctx) {
   if (ctx.modal !== "move") return "";
@@ -79,6 +85,7 @@ function bookingDetailView(booking, ctx) {
 }
 
 export function reception(page, ctx) {
+  if (page === 3) return wrap(incidentPanel());
   if (page === 1) {
     return wrap(
       panel(

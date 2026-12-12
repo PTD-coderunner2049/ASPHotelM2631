@@ -14,6 +14,7 @@ const app = document.getElementById("app");
 const [roleName, pages] = roles[role];
 const ctx = {};
 let page = 0;
+let liveRefreshPending = false;
 
 const roleRoutes = {
   KhachHang: "customer",
@@ -80,17 +81,44 @@ function render() {
        <span>/</span><strong>${esc(pages[page])}</strong></div><div class="actions">${identity}</div></header>${body}</main></div>`;
 }
 
+function isLiveOperationsPage() {
+  if (role === "housekeeping") return page <= 2 && !ctx.issueRoomId;
+  if (role === "reception") return page === 3;
+  if (role === "admin") return page === 5;
+  return false;
+}
+
+async function refreshLiveOperations() {
+  if (!isLiveOperationsPage() || liveRefreshPending || !canOpenRole()) return;
+  liveRefreshPending = true;
+  try {
+    await refresh(role);
+    if (isLiveOperationsPage()) render();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    liveRefreshPending = false;
+  }
+}
+
 function go(index) {
   delete ctx.modal;
   delete ctx.moveRooms;
+  delete ctx.issueRoomId;
   page = Math.max(0, Math.min(pages.length - 1, Number(index) || 0));
   if (location.hash !== `#${page}`) location.hash = page;
   render();
+  if (isLiveOperationsPage()) void refreshLiveOperations();
   if (role === "reception" && page === 1) {
     loadWalkinAvailability().catch((error) => toast(error.message));
   }
   scrollTo(0, 0);
 }
+
+setInterval(() => {
+  if (document.visibilityState === "visible")
+    void refreshLiveOperations();
+}, 30_000);
 
 async function loadWalkinAvailability() {
   const form = app.querySelector('form[data-action="walkin"]');

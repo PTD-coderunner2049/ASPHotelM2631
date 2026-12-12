@@ -1,69 +1,62 @@
-import { getSession } from "../core/api.js";
 import { db, esc } from "../core/store.js";
-import { select, field, panel, form, table, pill, btn } from "../core/ui.js";
-import { wrap, roomOptions, dashboard } from "./shared.js";
+import { select, panel, form, pill, btn } from "../core/ui.js";
+import { wrap, dashboard } from "./shared.js";
 
-export function housekeeping(page) {
+function roomTile(room) {
+  const statusClass =
+    room.status === "Sạch"
+      ? "clean"
+      : room.status === "Sự cố"
+        ? "issue"
+        : "dirty";
+  const canFinishCleaning = ["Cần dọn", "Đang dọn"].includes(room.status);
+
+  return `<article class="roomtile ${statusClass}">
+    <div class="roomtile-head"><h3>${esc(room.number)}</h3>${pill(room.status)}</div>
+    <p class="muted">${esc(room.name)} · Tầng ${room.floor}</p>
+    <div class="actions">
+      ${canFinishCleaning ? btn("Đã dọn", "clean", room.id, "primary") : ""}
+      ${btn("Báo cáo sự cố", "openIssueModal", room.id)}
+    </div>
+  </article>`;
+}
+
+function issueModal(ctx) {
+  if (!ctx.issueRoomId) return "";
+  const room = db.rooms.find((item) => item.id === ctx.issueRoomId);
+  if (!room) return "";
+
+  const fields = `<input type="hidden" name="roomId" value="${esc(room.id)}">
+    <label>Mô tả sự cố
+      <textarea name="description" rows="4" maxlength="500" required></textarea>
+    </label>
+    ${select("blocksRoom", "Cần khóa phòng để xử lý?", [
+      { value: "false", label: "Không" },
+      { value: "true", label: "Có" },
+    ])}`;
+
+  return `<div class="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="issue-title">
+      <div class="modal-head">
+        <h2 id="issue-title">Báo cáo sự cố · phòng ${esc(room.number)}</h2>
+        ${btn("Đóng", "closeIssueModal", "", "secondary")}
+      </div>
+      <p class="muted">Báo cáo sẽ được gửi đến lễ tân và quản trị.</p>
+      ${form(fields, "issue", "Gửi báo cáo")}
+    </div>
+  </div>`;
+}
+
+export function housekeeping(page, ctx = {}) {
   if (page === 0) return wrap(dashboard("housekeeping"));
 
-  if (page === 1 || page === 2) {
-    const rooms = db.rooms.filter(
-      (room) => page === 1 || room.status === "Cần dọn",
-    );
-    return wrap(
-      panel(
-        page === 1 ? "Sơ đồ phòng" : "Danh sách cần dọn",
-        `<div class="grid">${
-          rooms
-            .map(
-              (
-                room,
-              ) => `<article class="roomtile ${room.status === "Sạch" ? "clean" : room.status === "Sự cố" ? "issue" : "dirty"}">
-        <div class="roomtile-head"><h3>${esc(room.number)}</h3>${pill(room.status)}</div>
-        <p class="muted">${esc(room.name)} · Tầng ${room.floor}</p>
-        <div class="actions">${btn("Đã dọn", "clean", room.id, "primary")}
-          ${btn("Cần dọn", "dirty", room.id)}</div></article>`,
-            )
-            .join("") || "<p>Không có phòng phù hợp.</p>"
-        }</div>`,
-      ),
-    );
-  }
-
-  if (page === 3) {
-    return wrap(
-      panel(
-        "Báo cáo sự cố",
-        form(
-          select("roomId", "Phòng", roomOptions()) +
-            field("description", "Mô tả sự cố") +
-            select("blocksRoom", "Chặn phòng", [
-              { value: "true", label: "Có" },
-              { value: "false", label: "Không" },
-            ]),
-          "issue",
-          "Gửi báo cáo",
-        ),
-      ),
-    );
-  }
-
-  const canResolve = ["Admin", "Manager"].includes(getSession()?.user?.role);
+  const rooms = db.rooms.filter(
+    (room) => page === 1 || ["Cần dọn", "Đang dọn"].includes(room.status),
+  );
+  const title = page === 1 ? "Sơ đồ phòng" : "Danh sách cần dọn";
+  const tiles =
+    rooms.map(roomTile).join("") || "<p>Không có phòng phù hợp.</p>";
   return wrap(
-    panel(
-      "Sự cố phòng",
-      table(
-        ["Mã", "Phòng", "Mô tả", "Trạng thái", ""],
-        db.issues.map((issue) => [
-          esc(issue.id),
-          esc(issue.room),
-          esc(issue.description),
-          pill(issue.status),
-          canResolve && issue.status === "Mở"
-            ? btn("Hoàn tất", "resolve", issue.id, "primary")
-            : "—",
-        ]),
-      ),
-    ),
+    panel(title, `<div class="grid">${tiles}</div>`) + issueModal(ctx),
   );
 }

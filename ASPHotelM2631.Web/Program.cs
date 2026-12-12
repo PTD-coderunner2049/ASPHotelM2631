@@ -50,6 +50,9 @@ public class Program
         // Database
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(connectionString));
+        builder.Services.AddScoped<OnlineArrivalPreparationJob>();
+        if (!builder.Environment.IsEnvironment("Testing"))
+            builder.Services.AddHostedService<RoomPreparationWorker>();
 
         // Identity and authentication
         builder.Services

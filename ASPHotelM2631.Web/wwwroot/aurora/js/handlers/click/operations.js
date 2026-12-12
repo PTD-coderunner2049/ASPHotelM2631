@@ -15,8 +15,14 @@ export function markRoomClean(id, dependencies) {
   return updateRoomStatus(id, "Available", dependencies);
 }
 
-export function markRoomDirty(id, dependencies) {
-  return updateRoomStatus(id, "Dirty", dependencies);
+export function openIssueModal(id, dependencies) {
+  dependencies.ctx.issueRoomId = id;
+  dependencies.render();
+}
+
+export function closeIssueModal(id, dependencies) {
+  delete dependencies.ctx.issueRoomId;
+  dependencies.render();
 }
 
 export async function resolveIncident(id, dependencies) {

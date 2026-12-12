@@ -333,6 +333,9 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<DateOnly?>("PreparationMarkedForDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("RoomNumber")
                         .IsRequired()
                         .HasMaxLength(20)

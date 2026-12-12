@@ -10,6 +10,6 @@ export async function reportIncident(values, dependencies) {
     },
   });
 
-  await dependencies.reload("Đã ghi nhận sự cố.");
-  dependencies.go(4);
+  delete dependencies.ctx.issueRoomId;
+  await dependencies.reload("Đã gửi báo cáo sự cố cho lễ tân và quản trị.");
 }

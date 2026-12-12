@@ -82,10 +82,14 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
     public async Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target)
     {
         // Má»™t cÃ¢u UPDATE cÃ³ Ä‘iá»u kiá»‡n: khÃ´ng ghi Ä‘Ã¨ phÃ²ng Ä‘ang cÃ³ khÃ¡ch hoáº·c Ä‘ang báº£o trÃ¬
-        var changed = await db.Rooms
+        var rooms = db.Rooms
             .Where(room => room.Id == roomId && room.IsActive
-                && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance)
-            .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
+                && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance);
+        var changed = target == RoomStatus.Available
+            ? await rooms.ExecuteUpdateAsync(update => update
+                .SetProperty(room => room.Status, target)
+                .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today()))
+            : await rooms.ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
 
         var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(room => room.Id == roomId && room.IsActive);
         if (room is null) return OpResult<RoomStatusDto>.NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");

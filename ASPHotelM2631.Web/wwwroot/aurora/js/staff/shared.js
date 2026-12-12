@@ -11,6 +11,24 @@ export const roomOptions = (exclude) =>
       label: `${room.number} · ${room.name}`,
     }));
 
+export function incidentPanel() {
+  return panel(
+    "Sự cố phòng",
+    table(
+      ["Mã", "Phòng", "Mô tả", "Trạng thái", "Xử lý"],
+      db.issues.map((issue) => [
+        esc(issue.id),
+        esc(issue.room),
+        esc(issue.description),
+        pill(issue.status),
+        issue.status === "Mở"
+          ? btn("Xử lý", "resolve", issue.id, "primary")
+          : "—",
+      ]),
+    ),
+  );
+}
+
 export function bookingTable() {
   return table(
     ["Mã", "Khách", "Phòng", "Nhận / trả", "Trạng thái", ""],

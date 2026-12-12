@@ -14,7 +14,7 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     private const string Staff =
         $"{RoleNames.Receptionist},{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
     private const string Cleaners = $"{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
-    private const string Resolvers = $"{RoleNames.Manager},{RoleNames.Admin}";
+    private const string Resolvers = $"{RoleNames.Receptionist},{RoleNames.Manager},{RoleNames.Admin}";
 
     // F54
     [HttpGet("staff/rooms/board")]

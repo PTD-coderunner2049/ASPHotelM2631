@@ -1,7 +1,7 @@
 import { getSession } from "../core/api.js";
 import { db, esc, money } from "../core/store.js";
 import { field, select, panel, form, table, pill, btn } from "../core/ui.js";
-import { wrap, dashboard } from "../staff/shared.js";
+import { wrap, dashboard, incidentPanel } from "../staff/shared.js";
 
 const roleOptions = [
   { value: "LeTan", label: "Lễ tân" },
@@ -62,6 +62,7 @@ function adminForm(key, record) {
 
 export function admin(page, ctx) {
   if (page === 0) return wrap(dashboard("admin"));
+  if (page === 5) return wrap(incidentPanel());
   if (page === 4 && getSession()?.user?.role !== "Admin") {
     return wrap(
       panel("Không có quyền", "Chỉ quản trị viên được quản lý nhân viên."),
