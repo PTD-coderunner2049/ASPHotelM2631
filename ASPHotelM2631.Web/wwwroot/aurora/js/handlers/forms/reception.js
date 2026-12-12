@@ -1,0 +1,36 @@
+import { api } from "../../core/api.js";
+import { toast } from "../../core/ui.js";
+import { ensureValidDates } from "./validation.js";
+
+export async function createWalkIn(values, dependencies) {
+  ensureValidDates(values);
+
+  const guest = await api("/api/reception/guests", {
+    method: "POST",
+    auth: true,
+    body: {
+      fullName: values.guestName,
+      phone: values.guestPhone,
+      email: "",
+    },
+  });
+
+  const booking = await api("/api/reception/bookings", {
+    method: "POST",
+    auth: true,
+    body: {
+      guestId: guest.id,
+      roomId: Number(values.roomId),
+      checkIn: values.start,
+      checkOut: values.end,
+      guestCount: Number(values.guestCount),
+      channel: "WalkIn",
+    },
+  });
+
+  await dependencies.reload();
+  dependencies.ctx.booking = booking.code;
+  dependencies.ctx.modal = "detail";
+  dependencies.go(2);
+  toast("Đã tạo booking tại quầy.");
+}

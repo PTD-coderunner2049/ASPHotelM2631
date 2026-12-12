@@ -82,10 +82,14 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
     public async Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target)
     {
         // Má»™t cÃ¢u UPDATE cÃ³ Ä‘iá»u kiá»‡n: khÃ´ng ghi Ä‘Ã¨ phÃ²ng Ä‘ang cÃ³ khÃ¡ch hoáº·c Ä‘ang báº£o trÃ¬
-        var changed = await db.Rooms
+        var rooms = db.Rooms
             .Where(room => room.Id == roomId && room.IsActive
-                && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance)
-            .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
+                && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance);
+        var changed = target == RoomStatus.Available
+            ? await rooms.ExecuteUpdateAsync(update => update
+                .SetProperty(room => room.Status, target)
+                .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today()))
+            : await rooms.ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
 
         var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(room => room.Id == roomId && room.IsActive);
         if (room is null) return OpResult<RoomStatusDto>.NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
@@ -129,7 +133,6 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         int incidentId, string resolution, DateTime now)
     {
         var incident = await db.RoomIncidents
-            .Include(incident => incident.Room)
             .FirstOrDefaultAsync(incident => incident.Id == incidentId);
 
         if (incident is null)
@@ -142,24 +145,24 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         incident.Resolution = resolution;
 
         // Chá»‰ kiá»ƒm tra sá»± cá»‘ thuá»™c cÃ¹ng má»™t phÃ²ng
-        if (incident.BlocksRoom
-            && incident.Room.Status == RoomStatus.Maintenance
-            && !await db.RoomIncidents.AnyAsync(other =>
-                other.RoomId == incident.RoomId
-                && other.Id != incidentId
-                && other.BlocksRoom
-                && other.ResolvedAt == null))
+        await db.SaveChangesAsync();
+
+        if (incident.BlocksRoom)
         {
             var occupied = await db.Bookings.AnyAsync(booking =>
                 booking.RoomId == incident.RoomId
                 && booking.Status == BookingStatus.CheckedIn);
-
-            incident.Room.Status = occupied
-                ? RoomStatus.Occupied
-                : RoomStatus.Dirty;
+            await db.Rooms
+                .Where(room => room.Id == incident.RoomId
+                    && room.Status == RoomStatus.Maintenance
+                    && !db.RoomIncidents.Any(other =>
+                        other.RoomId == room.Id
+                        && other.BlocksRoom
+                        && other.ResolvedAt == null))
+                .ExecuteUpdateAsync(update => update.SetProperty(
+                    room => room.Status,
+                    occupied ? RoomStatus.Occupied : RoomStatus.Dirty));
         }
-
-        await db.SaveChangesAsync();
 
         return OpResult<IncidentDto>.Ok(await FindAsync(incidentId));
     }

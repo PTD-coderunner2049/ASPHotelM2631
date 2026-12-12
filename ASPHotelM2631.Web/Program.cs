@@ -50,6 +50,9 @@ public class Program
         // Database
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(connectionString));
+        builder.Services.AddScoped<OnlineArrivalPreparationJob>();
+        if (!builder.Environment.IsEnvironment("Testing"))
+            builder.Services.AddHostedService<RoomPreparationWorker>();
 
         // Identity and authentication
         builder.Services
@@ -186,7 +189,8 @@ public class Program
                     }));
         });
 
-        builder.Services.AddControllersWithViews();
+        builder.Services.AddControllers();
+        builder.Services.AddProblemDetails();
 
         var app = builder.Build();
 
@@ -197,21 +201,19 @@ public class Program
         }
         else
         {
-            app.UseExceptionHandler("/Home/Error");
+            app.UseExceptionHandler();
             app.UseHsts();
         }
 
         app.UseHttpsRedirection();
+        app.UseStaticFiles();
         app.UseRouting();
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapStaticAssets();
-        app.MapControllerRoute(
-            name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}")
-            .WithStaticAssets();
+        app.MapGet("/", () => Results.Redirect("/aurora/index.html"));
+        app.MapControllers();
 
         // Apply migrations and seed development data.
         if (app.Environment.IsDevelopment())

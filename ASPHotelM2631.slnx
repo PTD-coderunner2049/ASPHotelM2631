@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/tests/">
     <Project Path="tests/ASPHotelM2631.Tests.Api/ASPHotelM2631.Tests.Api.csproj" />
-    <Project Path="tests/ASPHotelM2631.Tests.Ui/ASPHotelM2631.Tests.Ui.csproj" />
     <Project Path="tests/ASPHotelM2631.Tests.Unit/ASPHotelM2631.Tests.Unit.csproj" />
   </Folder>
   <Project Path="ASPHotelM2631.Application/ASPHotelM2631.Application.csproj" Id="66207a40-9471-499e-af9f-07ee5f0b182d" />

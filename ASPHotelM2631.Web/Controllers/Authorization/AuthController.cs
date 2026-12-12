@@ -7,7 +7,7 @@ namespace ASPHotelM2631.Web.Controllers.Authorization;
 
 [ApiController]
 [Route("api")]
-public sealed class AuthController(IAuthenticationService auth) : ControllerBase
+public sealed class AuthApiController(IAuthenticationService auth) : ControllerBase
 {
     [HttpPost("users")]
     public async Task<IActionResult> Register(RegisterRequest request)

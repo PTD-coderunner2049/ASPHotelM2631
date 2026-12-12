@@ -82,7 +82,13 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         {
             if (booking.Status != BookingStatus.CheckedIn) return "Đặt phòng này chưa check-in hoặc đã check-out.";
 
-            var balance = Math.Max(booking.TotalAmount - await PaidAsync(booking.Id), 0);
+            var serviceAmount = await db.ServiceUsages
+                .Where(usage => usage.BookingId == booking.Id && !usage.IsVoided)
+                .SumAsync(usage => (decimal?)(usage.Quantity * usage.UnitPrice)) ?? 0;
+            var invoice = await db.Invoices.FirstOrDefaultAsync(item => item.BookingId == booking.Id);
+            var roomAmount = invoice?.RoomAmount ?? booking.TotalAmount;
+            var total = roomAmount + serviceAmount;
+            var balance = Math.Max(total - await PaidAsync(booking.Id), 0);
             if (collected != balance)
                 return $"Số tiền cần thu là {balance:0} VND (collectedAmount phải đúng bằng số này).";
 
@@ -98,6 +104,16 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     CreatedAt = now,
                     PaidAt = now
                 });
+
+            if (invoice is null)
+            {
+                invoice = new Invoice { BookingId = booking.Id, IssuedAt = now };
+                db.Invoices.Add(invoice);
+            }
+            invoice.RoomAmount = roomAmount;
+            invoice.ServiceAmount = serviceAmount;
+            invoice.TotalAmount = total;
+            invoice.Status = InvoiceStatus.Paid;
 
             if (booking.RoomId is { } roomId)
             {
@@ -126,7 +142,16 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             if (booking.RoomId is { } roomId && !await FreeRooms(booking, booking.CheckOutDate, newCheckOut).AnyAsync(room => room.Id == roomId))
                 return "Phòng hiện tại đã được gán cho khách khác (hoặc đang bảo trì). Hãy đổi phòng trước.";
 
-            booking.TotalAmount += booking.NightlyRate * (newCheckOut.DayNumber - booking.CheckOutDate.DayNumber);
+            var rates = await db.SeasonalRates.AsNoTracking()
+                .Where(rate => rate.RoomTypeId == booking.RoomTypeId
+                    && rate.Start < newCheckOut
+                    && rate.End >= booking.CheckOutDate)
+                .OrderByDescending(rate => rate.Start)
+                .ThenByDescending(rate => rate.Id)
+                .ToListAsync();
+            for (var night = booking.CheckOutDate; night < newCheckOut; night = night.AddDays(1))
+                booking.TotalAmount += rates.FirstOrDefault(rate =>
+                    rate.Start <= night && rate.End >= night)?.NightlyRate ?? booking.NightlyRate;
             booking.CheckOutDate = newCheckOut;
             return null;
         });
@@ -197,6 +222,10 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {typeId}")
                 .ToListAsync();
 
+            await db.Database.SqlQuery<int>(
+                    $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE Code = {code}")
+                .SingleAsync();
+
             var booking = await db.Bookings.Include(booking => booking.RoomType).SingleAsync(booking => booking.Code == code);
             var error = await change(booking);
             if (error is not null) return OpResult<StayDto>.Conflict(error);
@@ -219,6 +248,10 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             booking.RoomTypeId, TypeName = booking.RoomType.Name, booking.RoomId,
             RoomNumber = booking.Room != null ? booking.Room.RoomNumber : null,
             booking.CheckInDate, booking.CheckOutDate, booking.TotalAmount,
+            InvoiceTotal = db.Invoices.Where(invoice => invoice.BookingId == booking.Id)
+                .Select(invoice => (decimal?)invoice.TotalAmount).FirstOrDefault(),
+            ServiceAmount = db.ServiceUsages.Where(usage => usage.BookingId == booking.Id && !usage.IsVoided)
+                .Sum(usage => (decimal?)(usage.Quantity * usage.UnitPrice)) ?? 0,
             Payments = db.Payments.Where(payment => payment.BookingId == booking.Id && payment.Status == "Succeeded")
                 .Select(payment => new { payment.Type, payment.Amount }).ToList(),
             booking.ActualCheckIn, booking.ActualCheckOut
@@ -227,10 +260,11 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         return stayRecords.Select(stayData =>
         {
             var totalPaid = stayData.Payments.Sum(payment => payment.Type == "Refund" ? -payment.Amount : payment.Amount);
+            var total = stayData.InvoiceTotal ?? stayData.TotalAmount + stayData.ServiceAmount;
             return new StayDto(
                 stayData.Code, stayData.Status.ToString(), stayData.FullName, stayData.Phone, stayData.IdNumber, stayData.GuestCount,
                 stayData.RoomTypeId, stayData.TypeName, stayData.RoomId, stayData.RoomNumber, stayData.CheckInDate, stayData.CheckOutDate,
-                stayData.TotalAmount, totalPaid, Math.Max(stayData.TotalAmount - totalPaid, 0), stayData.ActualCheckIn, stayData.ActualCheckOut);
+                total, totalPaid, Math.Max(total - totalPaid, 0), stayData.ActualCheckIn, stayData.ActualCheckOut);
         }).ToList();
     }
 

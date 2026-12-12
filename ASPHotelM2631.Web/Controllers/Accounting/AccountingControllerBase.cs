@@ -1,0 +1,54 @@
+using System.Security.Claims;
+using System.Text.Json;
+using ASPHotelM2631.Domain.Entities;
+using ASPHotelM2631.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ASPHotelM2631.Web.Controllers.Accounting;
+
+public abstract class AccountingControllerBase(AppDbContext context) : ControllerBase
+{
+    protected readonly AppDbContext db = context;
+
+    protected Task<Booking?> FindBookingAsync(string code) =>
+        db.Bookings.FirstOrDefaultAsync(item => item.Code == code.Trim().ToUpper());
+
+    protected async Task LockBookingAsync(int bookingId) =>
+        await db.Database.SqlQuery<int>(
+            $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE BookingId = {bookingId}")
+            .SingleAsync();
+
+    protected async Task<decimal> ServiceTotalAsync(int bookingId) =>
+        await db.ServiceUsages.Where(item => item.BookingId == bookingId && !item.IsVoided)
+            .SumAsync(item => (decimal?)(item.Quantity * item.UnitPrice)) ?? 0m;
+
+    protected async Task<decimal> PaidAsync(int bookingId) =>
+        await db.Payments.Where(item => item.BookingId == bookingId && item.Status == "Succeeded")
+            .SumAsync(item => (decimal?)(item.Type == "Refund" ? -item.Amount : item.Amount)) ?? 0m;
+
+    protected async Task RefreshInvoiceAsync(int bookingId)
+    {
+        var invoice = await db.Invoices.FirstOrDefaultAsync(item => item.BookingId == bookingId);
+        if (invoice is null) return;
+        invoice.ServiceAmount = await ServiceTotalAsync(bookingId);
+        invoice.TotalAmount = invoice.RoomAmount + invoice.ServiceAmount;
+        invoice.Status = await PaidAsync(bookingId) >= invoice.TotalAmount
+            ? InvoiceStatus.Paid : InvoiceStatus.Issued;
+        await db.SaveChangesAsync();
+    }
+
+    protected async Task AuditAsync(string action, string entity, string id, object? before, object? after)
+    {
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = User.FindFirstValue("sub"),
+            Action = action,
+            EntityName = entity,
+            EntityId = id,
+            OldValues = before is null ? null : JsonSerializer.Serialize(before),
+            NewValues = after is null ? null : JsonSerializer.Serialize(after)
+        });
+        await db.SaveChangesAsync();
+    }
+}
