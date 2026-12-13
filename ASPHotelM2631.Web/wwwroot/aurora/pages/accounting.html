@@ -9,7 +9,24 @@
     <link rel="stylesheet" href="../css/accounting.css" />
   </head>
   <body data-role="accounting" data-accounting-page="invoices">
-    <div id="app"></div>
+    <div class="shell">
+      <aside class="sidebar">
+        <span class="brand">aurora<span>hotel.</span></span>
+        <p class="sidebar-subtitle">Kế toán</p>
+        <nav aria-label="Kế toán">
+          <a href="accounting.html" class="active">Hóa đơn</a>
+          <a href="accounting-revenue.html">Doanh thu</a>
+          <a href="accounting-reconciliation.html">Đối soát Stripe</a>
+        </nav>
+      </aside>
+      <main class="main">
+        <header class="top"><strong>Quản lý tài chính</strong>
+          <div class="actions"><span id="accounting-name"></span>
+            <button type="button" id="logout">Đăng xuất</button></div>
+        </header>
+        <div class="container"><h1 id="accounting-title">Hóa đơn và thanh toán</h1><div id="app"></div></div>
+      </main>
+    </div>
     <script src="../vendor/pdf-lib.min.js"></script>
     <script src="../vendor/fontkit.umd.min.js"></script>
     <script type="module" src="../js/accounting.js"></script>

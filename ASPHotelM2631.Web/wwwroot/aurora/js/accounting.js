@@ -11,36 +11,23 @@ const today = new Date().toISOString().slice(0, 10);
 
 function layout(content) {
   const name = session?.user?.fullName || "Kế toán";
-  app.innerHTML = `<div class="shell">
-    <aside class="sidebar">
-      <span class="brand">aurora<span>hotel.</span></span>
-      <p class="sidebar-subtitle">Kế toán</p>
-      <nav>
-        <a href="accounting.html" class="${page === "invoices" ? "active" : ""}">Hóa đơn</a>
-        <a href="accounting-revenue.html" class="${page === "revenue" ? "active" : ""}">Doanh thu</a>
-        <a href="accounting-reconciliation.html" class="${page === "reconciliation" ? "active" : ""}">Đối soát Stripe</a>
-      </nav>
-    </aside>
-    <main class="main">
-      <header class="top"><strong>Quản lý tài chính</strong>
-        <div class="actions"><span>${esc(name)}</span>
-          <button type="button" id="logout">Đăng xuất</button></div></header>
-      <div class="container"><h1>${esc({
-        invoices: "Hóa đơn và thanh toán",
-        revenue: "Báo cáo doanh thu",
-        reconciliation: "Đối soát giao dịch Stripe",
-      }[page] || "Kế toán")}</h1>${content}</div>
-    </main>
-  </div>`;
-  document.getElementById("logout").addEventListener("click", async () => {
-    try {
-      await api("/api/sessions/current", { method: "DELETE", auth: true });
-    } finally {
-      clearSession();
-      location.href = "account.html#0";
-    }
-  });
+  document.getElementById("accounting-name").textContent = name;
+  document.getElementById("accounting-title").textContent = {
+    invoices: "Hóa đơn và thanh toán",
+    revenue: "Báo cáo doanh thu",
+    reconciliation: "Đối soát giao dịch Stripe",
+  }[page] || "Kế toán";
+  app.innerHTML = content;
 }
+
+document.getElementById("logout").addEventListener("click", async () => {
+  try {
+    await api("/api/sessions/current", { method: "DELETE", auth: true });
+  } finally {
+    clearSession();
+    location.href = "account.html#0";
+  }
+});
 
 function section(id, title, body) {
   return `<section id="${id}" class="panel"><h2>${title}</h2>${body}</section>`;
