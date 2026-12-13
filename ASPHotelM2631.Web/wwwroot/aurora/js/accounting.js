@@ -1,6 +1,7 @@
 import { api, clearSession, getSession, query } from "./core/api.js";
 import { esc, money } from "./core/store.js";
 import { table, pill, toast } from "./core/ui.js";
+import { loadTemplates, renderTemplate } from "./core/templates.js";
 import { downloadInvoicePdf } from "./accounting-pdf.js";
 
 const app = document.getElementById("app");
@@ -29,10 +30,6 @@ document.getElementById("logout").addEventListener("click", async () => {
   }
 });
 
-function section(id, title, body) {
-  return `<section id="${id}" class="panel"><h2>${title}</h2>${body}</section>`;
-}
-
 function invoiceRows(items) {
   return table(
     ["Booking", "Khách", "Tiền phòng", "Dịch vụ", "Tổng", "Trạng thái", "Ngày lập"],
@@ -49,7 +46,7 @@ function invoiceRows(items) {
 }
 
 function billView(bill) {
-  if (!bill) return '<p class="muted">Nhập mã booking để xem tiền phòng, dịch vụ và thanh toán.</p>';
+  if (!bill) return renderTemplate("accounting-empty-bill");
   const services = table(
     ["Dịch vụ", "Số lượng", "Đơn giá", "Thành tiền", "Trạng thái"],
     bill.services.map((item) => [
@@ -69,42 +66,34 @@ function billView(bill) {
       esc(item.status),
     ]),
   );
-  return `<div class="invoice-summary">
-    <h3>Hóa đơn · ${esc(bill.code)}</h3>
-    <p>Khách: ${esc(bill.guest)} · Booking: ${esc(bill.bookingStatus)}</p>
-    <div class="accounting-totals">
-      <div><small>Tiền phòng</small><strong>${money(bill.roomAmount)}</strong></div>
-      <div><small>Dịch vụ</small><strong>${money(bill.serviceAmount)}</strong></div>
-      <div><small>Tổng hóa đơn</small><strong>${money(bill.totalAmount)}</strong></div>
-      <div><small>Đã thu</small><strong>${money(bill.paidAmount)}</strong></div>
-      <div><small>Còn phải thu</small><strong>${money(bill.balance)}</strong></div>
-    </div>
-    <h3>Dịch vụ sử dụng</h3>${services}
-    <h3>Thanh toán</h3>${payments}
-  </div>
-  <div class="accounting-actions">
-    ${bill.invoiceId ? `<button type="button" id="download-invoice">Tải hóa đơn PDF</button>` : `<button type="button" id="issue-invoice">Lập hóa đơn</button>`}
-  </div>
-  ${bill.invoiceId ? `<form id="adjust-form" class="accounting-form">
-    <h3>Điều chỉnh tiền phòng</h3>
-    <label>Tiền phòng mới<input name="roomAmount" type="number" min="0" value="${bill.roomAmount}" required /></label>
-    <label>Lý do<input name="reason" maxlength="200" required /></label>
-    <button>Cập nhật hóa đơn</button>
-  </form>` : ""}
-  ${bill.bookingStatus === "CheckedIn" ? `<form id="service-form" class="accounting-form">
-    <h3>Ghi dịch vụ</h3>
-    <label>Dịch vụ<select name="serviceId">${codeState.services.map((item) =>
-      `<option value="${item.serviceId}">${esc(item.name)} · ${money(item.unitPrice)}</option>`).join("")}</select></label>
-    <label>Số lượng<input name="quantity" type="number" min="1" max="100" value="1" required /></label>
-    <button>Thêm dịch vụ</button>
-  </form>` : ""}
-  ${bill.invoiceId && bill.balance > 0 ? `<form id="payment-form" class="accounting-form">
-    <h3>Ghi nhận thanh toán tại quầy</h3>
-    <label>Số tiền<input name="amount" type="number" min="1" max="${bill.balance}" value="${bill.balance}" required /></label>
-    <label>Phương thức<select name="method"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option></select></label>
-    <input name="reference" type="hidden" value="${crypto.randomUUID()}" />
-    <button>Ghi nhận</button>
-  </form>` : ""}`;
+  const serviceOptions = codeState.services.map((item) =>
+    `<option value="${esc(item.serviceId)}">${esc(item.name)} · ${money(item.unitPrice)}</option>`,
+  ).join("");
+  return renderTemplate("accounting-bill", {
+    code: esc(bill.code),
+    guest: esc(bill.guest),
+    bookingStatus: esc(bill.bookingStatus),
+    roomAmount: money(bill.roomAmount),
+    serviceAmount: money(bill.serviceAmount),
+    totalAmount: money(bill.totalAmount),
+    paidAmount: money(bill.paidAmount),
+    balance: money(bill.balance),
+    services,
+    payments,
+    invoiceAction: renderTemplate(bill.invoiceId ? "accounting-download-action" : "accounting-issue-action"),
+    adjustForm: bill.invoiceId
+      ? renderTemplate("accounting-adjust-form", { roomAmount: esc(bill.roomAmount) })
+      : "",
+    serviceForm: bill.bookingStatus === "CheckedIn"
+      ? renderTemplate("accounting-service-form", { serviceOptions })
+      : "",
+    paymentForm: bill.invoiceId && bill.balance > 0
+      ? renderTemplate("accounting-payment-form", {
+          balance: esc(bill.balance),
+          reference: crypto.randomUUID(),
+        })
+      : "",
+  });
 }
 
 async function loadBill(code) {
@@ -140,29 +129,20 @@ async function refreshReconciliation() {
 }
 
 async function start() {
+  await loadTemplates("accounting");
   if (!session || !["KeToan", "Admin"].includes(session.user?.role)) {
-    layout(section("login", "Cần đăng nhập đúng vai trò",
-      '<a class="btn-link" href="account.html#0">Đăng nhập</a>'));
+    layout(renderTemplate("accounting-login"));
     return;
   }
   if (page === "invoices") {
-    layout(section("invoices", "Tra cứu hóa đơn",
-      `<form id="lookup-form" class="accounting-form">
-        <label>Mã booking<input id="booking-code" name="code" placeholder="Nhập mã booking" required /></label>
-        <button>Tra cứu</button></form>
-      <div id="bill">${billView(null)}</div>
-      <h3>Hóa đơn gần đây</h3><div id="invoice-list">Đang tải...</div>`));
+    layout(renderTemplate("accounting-invoices", { emptyBill: billView(null) }));
     codeState.services = await api("/api/services");
     await refreshInvoices();
     return;
   }
 
   if (page === "revenue") {
-    layout(section("revenue", "Doanh thu theo ngày",
-      `<form id="revenue-form" class="accounting-form">
-        <label>Từ ngày<input name="from" type="date" required /></label>
-        <label>Đến ngày<input name="to" type="date" value="${today}" required /></label>
-        <button>Xem báo cáo</button></form><div id="revenue-result"></div>`));
+    layout(renderTemplate("accounting-revenue", { today }));
     const from = new Date();
     from.setDate(from.getDate() - 30);
     document.querySelector('[name="from"]').value = from.toISOString().slice(0, 10);
@@ -170,8 +150,7 @@ async function start() {
     return;
   }
 
-  layout(section("reconciliation", "Giao dịch qua Stripe",
-    '<p>So sánh trạng thái và số tiền thanh toán với cổng Stripe.</p><button type="button" id="reconcile">Đối soát</button><div id="reconciliation-result"></div>'));
+  layout(renderTemplate("accounting-reconciliation"));
 }
 
 app.addEventListener("click", async (event) => {

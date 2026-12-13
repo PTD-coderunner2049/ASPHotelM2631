@@ -1,0 +1,9 @@
+<label>Họ tên<input name="name" type="text" value="{{name}}" required></label>
+<label>Email<input name="email" type="email" value="{{email}}" {{emailReadonly}} required></label>
+<label>Số điện thoại<input name="phone" type="tel" value="{{phone}}"></label>
+<label>Vai trò<select name="role">
+  <option value="LeTan" {{selectedLeTan}}>Lễ tân</option>
+  <option value="BuongPhong" {{selectedBuongPhong}}>Buồng phòng</option>
+  <option value="KeToan" {{selectedKeToan}}>Kế toán</option>
+  <option value="Manager" {{selectedManager}}>Quản lý</option>
+</select></label>

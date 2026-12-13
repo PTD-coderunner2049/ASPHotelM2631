@@ -1,0 +1,20 @@
+<div class="container">
+  <button type="button" class="secondary" data-click="closeModal">← Quay lại</button>
+  <div class="spacer"></div>
+  <section class="panel">
+    <h2>Chi tiết booking · {{code}}</h2>
+    <div class="tablewrap detail-table"><table><tbody>
+      <tr><th>Khách</th><td>{{guest}}</td></tr>
+      <tr><th>Phòng</th><td>{{room}}</td></tr>
+      <tr><th>Check-in</th><td>{{start}}</td></tr>
+      <tr><th>Check-out</th><td>{{end}}</td></tr>
+      <tr><th>Tổng tiền</th><td><strong>{{total}}</strong></td></tr>
+      <tr><th>Trạng thái</th><td>{{status}}</td></tr>
+    </tbody></table></div>
+    <div class="actions">
+      {{moveButton}}
+    </div>
+    {{statusForm}}
+  </section>
+  {{moveModal}}
+</div>
