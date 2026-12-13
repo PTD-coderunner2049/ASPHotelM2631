@@ -14,6 +14,7 @@ namespace ASPHotelM2631.Web.Controllers;
 public sealed class ReceptionController(CounterBookingService bookings, GuestService guests) : ControllerBase
 {
     [HttpGet("rooms/availability")]
+    // Trả phòng phù hợp để lễ tân chọn RoomId khi tạo booking tại quầy.
     public Task<IReadOnlyList<AvailableRoom>> Availability([FromQuery] DateOnly checkIn, [FromQuery] DateOnly checkOut,
         [FromQuery] int? roomTypeId, CancellationToken cancellationToken) =>
         bookings.FindAvailableAsync(checkIn, checkOut, roomTypeId, cancellationToken);
@@ -30,6 +31,7 @@ public sealed class ReceptionController(CounterBookingService bookings, GuestSer
     [HttpPost("guests")]
     public async Task<ActionResult<GuestDetails>> CreateGuest(GuestInput input, CancellationToken cancellationToken)
     {
+        // Tạo hồ sơ khách trước khi gắn vào booking WalkIn hoặc Phone.
         var guest = await guests.CreateAsync(input, cancellationToken);
         return CreatedAtAction(nameof(Guest), new { id = guest.Id }, guest);
     }
@@ -74,6 +76,7 @@ internal sealed class BookingErrorsAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)
     {
+        // Lỗi nghiệp vụ ở service được đổi thành mã HTTP để FE hiển thị đúng trường hợp.
         if (context.Exception is not BookingException error)
             return;
 

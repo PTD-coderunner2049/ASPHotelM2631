@@ -23,6 +23,7 @@ public abstract class AccountingControllerBase(AppDbContext context) : Controlle
         await db.ServiceUsages.Where(item => item.BookingId == bookingId && !item.IsVoided)
             .SumAsync(item => (decimal?)(item.Quantity * item.UnitPrice)) ?? 0m;
 
+    // Số đã thu là thanh toán thành công trừ những khoản hoàn tiền thành công.
     protected async Task<decimal> PaidAsync(int bookingId) =>
         await db.Payments.Where(item => item.BookingId == bookingId && item.Status == "Succeeded")
             .SumAsync(item => (decimal?)(item.Type == "Refund" ? -item.Amount : item.Amount)) ?? 0m;

@@ -149,6 +149,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
     public async Task<BookingConfirmation?> GetConfirmationAsync(string txnRef)
 {
+    // Lấy email chủ booking và dữ liệu kỳ ở để gửi xác nhận sau khi thanh toán thành công.
     var x = await (
         from p in db.Payments
         join g in db.Guests on p.Booking.GuestId equals g.GuestId

@@ -6,6 +6,7 @@ namespace ASPHotelM2631.Infrastructure.Persistence;
 
 public sealed class RoomTypeQueries(AppDbContext db) : IRoomTypeQueries
 {
+    // API công khai chỉ trả loại phòng còn hoạt động; loại ngừng bán được xem như không tồn tại.
     public Task<RoomTypeRecord?> GetActiveAsync(int id) =>
         db.RoomTypes.AsNoTracking()
             .Where(t => t.Id == id && t.IsActive)      // loại phòng ngừng bán thì 404
@@ -13,6 +14,7 @@ public sealed class RoomTypeQueries(AppDbContext db) : IRoomTypeQueries
                 t.Id, t.Name, t.Description, t.Amenities, t.ImageUrl, t.MaxGuests, t.BasePrice))
             .FirstOrDefaultAsync();
 
+    // Dùng cùng phép tính công suất với bước giữ chỗ để thông tin chi tiết nhất quán.
     public Task<int> CountAvailableAsync(int roomTypeId, DateOnly checkIn, DateOnly checkOut) =>
         RoomAvailability.CountAsync(db, roomTypeId, checkIn, checkOut);
 }
