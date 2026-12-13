@@ -1,0 +1,10 @@
+<form data-action="filter">
+  <div class="formgrid">
+    <label>Giá tối đa<input name="maxPrice" type="number" value="{{maxPrice}}" min="0" required></label>
+    <label>Sắp xếp<select name="sort">
+      <option value="Giá tăng dần" {{ascending}}>Giá tăng dần</option>
+      <option value="Giá giảm dần" {{descending}}>Giá giảm dần</option>
+    </select></label>
+  </div>
+  <button>Áp dụng</button>
+</form>

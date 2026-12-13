@@ -4,6 +4,7 @@ import { db, esc, refresh, searchRooms } from "./core/store.js";
 import { customer, account } from "./customer/views.js";
 import { reception, housekeeping } from "./staff/views.js";
 import { toast } from "./core/ui.js";
+import { loadTemplates } from "./core/templates.js";
 import { saveAdmin } from "./admin/actions.js";
 import { admin } from "./admin/views.js";
 import { handleClick } from "./handlers/click-actions.js";
@@ -15,6 +16,7 @@ const [, pages] = roles[role];
 const ctx = {};
 let page = 0;
 let liveRefreshPending = false;
+let templatesReady = false;
 
 const roleRoutes = {
   KhachHang: "customer",
@@ -175,6 +177,7 @@ app.addEventListener("submit", (event) =>
 );
 
 window.addEventListener("hashchange", () => {
+  if (!templatesReady) return;
   const target = Number(location.hash.slice(1));
   if (Number.isInteger(target) && target >= 0 && target < pages.length) {
     page = target;
@@ -195,6 +198,8 @@ async function start() {
   app.innerHTML =
     '<div class="container"><p>Đang tải dữ liệu từ database...</p></div>';
   try {
+    await loadTemplates(role);
+    templatesReady = true;
     if (canOpenRole()) await refresh(role);
     const paymentCode = new URLSearchParams(location.search).get("code");
     if (paymentCode) {

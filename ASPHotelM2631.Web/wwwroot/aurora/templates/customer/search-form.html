@@ -1,0 +1,9 @@
+<form class="formgrid" data-action="search">
+  <label>Nhận phòng<input name="start" type="date" value="{{start}}" min="{{minStart}}" required></label>
+  <label>Trả phòng<input name="end" type="date" value="{{end}}" min="{{minEnd}}" required></label>
+  <label>Số khách<select name="guests">{{guestOptions}}</select></label>
+  <label>Loại phòng<select name="roomTypeId">
+    <option value="" {{allSelected}}>Tất cả</option>{{typeOptions}}
+  </select></label>
+  <button>Tìm phòng</button>
+</form>
