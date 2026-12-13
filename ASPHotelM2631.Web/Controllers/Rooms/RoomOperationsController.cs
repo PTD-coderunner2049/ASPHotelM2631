@@ -14,9 +14,9 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     private const string Staff =
         $"{RoleNames.Receptionist},{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
     private const string Cleaners = $"{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
-    private const string Resolvers = $"{RoleNames.Manager},{RoleNames.Admin}";
+    private const string Resolvers = $"{RoleNames.Receptionist},{RoleNames.Manager},{RoleNames.Admin}";
 
-    // F54
+    // Bảng phòng cho nhân viên: trạng thái hiện tại, khách đang ở và lượt đến hôm nay.
     [HttpGet("staff/rooms/board")]
     public async Task<IActionResult> Board() => Ok(await rooms.GetBoardAsync());
 
@@ -27,7 +27,7 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
         return room is null ? NotFound(new { message = "Không tìm thấy phòng." }) : Ok(room);
     }
 
-    // F55
+    // Chỉ buồng phòng/quản lý/admin được gửi Dirty, Cleaning hoặc Available.
     [Authorize(Roles = Cleaners)]
     [HttpGet("housekeeping/rooms")]
     public async Task<IActionResult> CleaningList() => Ok(await rooms.GetCleaningListAsync());
@@ -37,7 +37,7 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     public async Task<IActionResult> SetStatus(int id, UpdateRoomStatusRequest request) =>
         this.ToActionResult(await rooms.SetCleaningStatusAsync(id, request));
 
-    // F56
+    // Buồng phòng báo sự cố tại phòng; lễ tân/quản lý/admin xử lý báo cáo.
     [HttpPost("staff/rooms/{id:int}/incidents")]
     public async Task<IActionResult> Report(int id, ReportIncidentRequest request) =>
         this.ToActionResult(await rooms.ReportAsync(id, request, User.FindFirstValue("sub")!));

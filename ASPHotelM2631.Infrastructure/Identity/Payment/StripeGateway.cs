@@ -13,6 +13,7 @@ public sealed class StripeGateway(IConfiguration config) : IPaymentGateway
     public async Task<CheckoutInfo> CreateCheckoutAsync(
         string txnRef, decimal amountVnd, string description, DateTime nowUtc)
     {
+        // Stripe dùng ClientReferenceId để callback/return đối chiếu với Payment.TxnRef.
         var expires = nowUtc.AddMinutes(31);   // tối thiểu 30 phút
         var session = await Sessions().CreateAsync(new SessionCreateOptions
         {
@@ -42,6 +43,7 @@ public sealed class StripeGateway(IConfiguration config) : IPaymentGateway
     {
         try
         {
+            // Đọc trạng thái từ Stripe; chỉ paid hoặc expired mới đủ điều kiện ghi kết quả.
             var s = await Sessions().GetAsync(sessionId);
             var paid = s.PaymentStatus == "paid";
             if (!paid && s.Status != "expired") return null;

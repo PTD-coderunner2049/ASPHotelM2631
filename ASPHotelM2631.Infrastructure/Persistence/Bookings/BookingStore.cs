@@ -31,6 +31,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
         r.Status == BookingStatus.Held && r.HoldExpiresAt <= now ? "Expired" : r.Status.ToString(),
         r.HoldExpiresAt, r.CreatedAt);
 
+    // Mọi truy vấn của khách chỉ thấy booking gắn với hồ sơ Guest của chính tài khoản đó.
     private Expression<Func<Booking, bool>> OwnedBy(string userId) =>
         b => db.Guests.Any(g => g.GuestId == b.GuestId && g.UserId == userId);
 
@@ -39,6 +40,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
+            // Mỗi lần thử dùng giao dịch mới để tính công suất và giữ chỗ nhất quán.
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
             try
@@ -60,6 +62,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
 
                 var guest = await EnsureGuestAsync(userId, now);
 
+                // Giới hạn số booking Held còn hiệu lực của cùng một khách.
                 var activeHolds = await db.Bookings.CountAsync(b =>
                     b.GuestId == guest.GuestId && b.Status == BookingStatus.Held && b.HoldExpiresAt > now);
                 if (activeHolds >= MaxActiveHolds)
@@ -87,6 +90,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
                     HoldExpiresAt = now.AddMinutes(HoldMinutes),
                     CreatedAt = now
                 });
+                // Chỉ sau khi lưu và commit, mã booking mới được trả về cho bước thanh toán.
                 await db.SaveChangesAsync();
                 await tx.CommitAsync();
 
@@ -157,6 +161,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
     // ---------- Hủy: một câu UPDATE có điều kiện, an toàn khi bấm hai lần cùng lúc ----------
     public async Task<BookingOutcome> CancelAsync(string userId, string code, DateOnly today, DateTime now)
     {
+        // UPDATE có điều kiện giúp hai yêu cầu hủy đồng thời không cùng thay đổi booking.
         var changed = await db.Bookings
             .Where(OwnedBy(userId))
             .Where(b => b.Code == code
@@ -177,6 +182,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
     // ---------- Xác nhận (tạm thời, thay bằng callback cổng thanh toán) ----------
     public async Task<BookingOutcome> ConfirmAsync(string userId, string code, DateTime now)
     {
+        // Chỉ xác nhận booking Held chưa hết hạn; luồng thanh toán thật xác nhận qua PaymentStore.
         var changed = await db.Bookings
             .Where(OwnedBy(userId))
             .Where(b => b.Code == code && b.Status == BookingStatus.Held && b.HoldExpiresAt > now)

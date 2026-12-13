@@ -8,6 +8,7 @@ public sealed class RoomDetailService(IRoomTypeQueries types) : IRoomDetailServi
 {
     public async Task<DetailResult<RoomTypeDetailDto>> GetRoomTypeAsync(int id, RoomTypeDetailRequest r)
     {
+        // Bộ lọc ngày và số khách dùng cùng quy tắc với trang tìm phòng.
         var error = StayRules.Validate(r.CheckIn, r.CheckOut, r.Guests, out var nights);
         if (error is not null) return new(DetailStatus.Invalid, Error: error);
 
@@ -15,6 +16,7 @@ public sealed class RoomDetailService(IRoomTypeQueries types) : IRoomDetailServi
         if (t is null) return new(DetailStatus.NotFound);
 
         AvailabilityDto? availability = null;
+        // Chỉ khi có đủ hai ngày mới tính số đêm, giá dự kiến và công suất còn lại.
         if (r.CheckIn is { } checkIn && r.CheckOut is { } checkOut)
         {
             var left = await types.CountAvailableAsync(id, checkIn, checkOut);

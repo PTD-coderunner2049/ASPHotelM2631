@@ -86,6 +86,7 @@ public sealed class IdentityAccountStore(
 
     public async Task<LoginResult> SignInAsync(string identifier, string password)
     {
+        // Identity kiểm tra mật khẩu, khóa tài khoản và email; chỉ sau đó mới cấp JWT có role.
         var user = await users.FindByNameAsync(identifier);
         if (user is null || !user.IsActive) return AuthenticationStatus.InvalidCredentials;
 
@@ -106,6 +107,7 @@ public sealed class IdentityAccountStore(
 
     public async Task SignOutAsync()
     {
+        // Đổi security stamp để JWT cũ bị từ chối ở OnTokenValidated trong Program.cs.
         var id = http.HttpContext?.User.FindFirstValue("sub");
         if (id is null) return;
 

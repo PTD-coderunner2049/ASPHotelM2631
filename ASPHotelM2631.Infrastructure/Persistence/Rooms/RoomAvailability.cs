@@ -16,7 +16,8 @@ internal static class RoomAvailability
     public static async Task<int> CountAsync(AppDbContext db, int roomTypeId, DateOnly checkIn, DateOnly checkOut,
         int? excludedBookingId = null, CancellationToken cancellationToken = default)
     {
-        // Công suất = số phòng đang hoạt động của loại này (nếu Room có cột IsActive, thêm điều kiện)
+        // Booking online giữ công suất theo loại phòng; chưa cần có RoomId cụ thể.
+        // Công suất chỉ tính phòng đang hoạt động và không bảo trì.
         var capacity = await db.Rooms.CountAsync(r =>
             r.IsActive && r.RoomTypeId == roomTypeId && r.Status != RoomStatus.Maintenance, cancellationToken);
         if (capacity == 0) return 0;
@@ -29,7 +30,8 @@ internal static class RoomAvailability
             .Select(b => new { b.CheckInDate, b.CheckOutDate })
             .ToListAsync(cancellationToken);
 
-        // Tính từng đêm: lấy đêm đông nhất. Đếm gộp cả kỳ sẽ báo thiếu phòng sai.
+        // Tính từng đêm của [checkIn, checkOut), rồi lấy số phòng còn ít nhất.
+        // Nhờ vậy booking chồng lấn một phần kỳ ở vẫn được tính đúng.
         var minLeft = capacity;
         for (var night = checkIn; night < checkOut; night = night.AddDays(1))
         {

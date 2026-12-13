@@ -1,0 +1,246 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="48553e1e-c1c9-47a7-9ccd-9f1ccfd283cc" name="Admin@LAPTOP-IAI4PEQF 2026-12-09 11:40:19" runUser="LAPTOP-IAI4PEQF\Admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-09T11:40:19.4996333+07:00" queuing="2026-12-09T11:40:19.4996341+07:00" start="2026-12-09T11:40:09.4975819+07:00" finish="2026-12-09T11:41:25.5188219+07:00" />
+  <TestSettings name="default" id="f6588a6a-bda4-49d7-9a00-06125c86e8d9">
+    <Deployment runDeploymentRoot="Admin_LAPTOP-IAI4PEQF_2026-12-09_11_40_19" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="3793a965-bfc8-470b-bd81-148aefed2479" testId="8f112fd3-efca-bede-9fb3-31a4cb41aa25" testName="TC-UI-FE-003 Điều hướng theo vai trò lễ tân" computerName="LAPTOP-IAI4PEQF" duration="00:00:04.5077573" startTime="2026-12-09T11:41:20.9151109+07:00" endTime="2026-12-09T11:41:25.4215395+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3793a965-bfc8-470b-bd81-148aefed2479" />
+    <UnitTestResult executionId="a912138c-48c1-4278-a0f3-268910b229fd" testId="af972809-bed0-e89c-be64-ca7db477ca71" testName="TC-UI-FE-002 Đăng nhập sai mật khẩu" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.2535426" startTime="2026-12-09T11:40:44.1058041+07:00" endTime="2026-12-09T11:40:49.3589378+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a912138c-48c1-4278-a0f3-268910b229fd" />
+    <UnitTestResult executionId="d300232d-e652-49f0-913b-265215b52e84" testId="e4ddcdc8-4229-c90b-f6b5-c09bf5ac74f9" testName="TC-UI-FE-009 Nhận phòng mô phỏng" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.6702948" startTime="2026-12-09T11:40:49.3596208+07:00" endTime="2026-12-09T11:40:55.0293846+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d300232d-e652-49f0-913b-265215b52e84" />
+    <UnitTestResult executionId="7a26bc9b-9494-4c1d-9d54-03b090f0fbcc" testId="cc0b2377-94eb-e032-8696-263c98b35a52" testName="TC-UI-FE-010 Trả phòng mô phỏng" computerName="LAPTOP-IAI4PEQF" duration="00:00:06.1751042" startTime="2026-12-09T11:41:00.0591899+07:00" endTime="2026-12-09T11:41:06.2335269+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7a26bc9b-9494-4c1d-9d54-03b090f0fbcc" />
+    <UnitTestResult executionId="41a29383-e491-467f-93e5-79b5e1193287" testId="efdb8800-cb2a-40c0-efcc-4d21bdcd428d" testName="TC-UI-FE-001 Đăng nhập đúng" computerName="LAPTOP-IAI4PEQF" duration="00:00:04.3537567" startTime="2026-12-09T11:40:39.7527282+07:00" endTime="2026-12-09T11:40:44.1050673+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="41a29383-e491-467f-93e5-79b5e1193287" />
+    <UnitTestResult executionId="8fd2205c-dbbd-47fe-9c6e-4926bbed5305" testId="10afde6d-9a21-02d3-9675-319b9e57a6a8" testName="TC-UI-FE-011 Gia hạn lưu trú mô phỏng" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.9653937" startTime="2026-12-09T11:40:19.4763399+07:00" endTime="2026-12-09T11:40:25.4201671+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8fd2205c-dbbd-47fe-9c6e-4926bbed5305" />
+    <UnitTestResult executionId="8f4baccf-ed90-4134-887a-0a10a3116f9c" testId="0547695a-2bf3-c515-b53c-86553c7d0452" testName="TC-UI-FE-007 Khách hàng giữ phòng thành công" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.0327616" startTime="2026-12-09T11:40:30.9546764+07:00" endTime="2026-12-09T11:40:35.9775019+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8f4baccf-ed90-4134-887a-0a10a3116f9c">
+      <Output>
+        <ErrorInfo>
+          <Message>Cần có hạng phòng trước khi bấm Đặt phòng. Giao diện trả về: Trang phải từ 1 và kích thước trang từ 1 đến 50.</Message>
+          <StackTrace>   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.SearchAndSelectRoom() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 53&#xD;
+   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.CustomerCreatesHold() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 133&#xD;
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0493aee8-66a0-4ac2-a51b-ef359ea06b2f" testId="23cea3b5-12a6-8d16-32bc-96c8c9571855" testName="TC-UI-FE-008 Thanh toán booking mô phỏng" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.0285550" startTime="2026-12-09T11:40:55.0302240+07:00" endTime="2026-12-09T11:41:00.0582065+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0493aee8-66a0-4ac2-a51b-ef359ea06b2f" />
+    <UnitTestResult executionId="7e9ca4cd-5b18-4227-9337-07d96d2fd5f4" testId="4ed9707a-2ed8-f483-bfa4-19fe252d0f76" testName="TC-UI-FE-014 Báo và xử lý sự cố mô phỏng" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.8479988" startTime="2026-12-09T11:41:11.4589362+07:00" endTime="2026-12-09T11:41:17.3065989+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7e9ca4cd-5b18-4227-9337-07d96d2fd5f4" />
+    <UnitTestResult executionId="831992ad-b4dc-414d-8b1f-2a5083a39fcc" testId="2153d26c-1327-9c00-c637-9f6ec439f6e8" testName="TC-UI-FE-005 Từ chối khoảng ngày sai" computerName="LAPTOP-IAI4PEQF" duration="00:00:08.7412135" startTime="2026-12-09T11:40:10.7033217+07:00" endTime="2026-12-09T11:40:19.4542335+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="831992ad-b4dc-414d-8b1f-2a5083a39fcc" />
+    <UnitTestResult executionId="4b37e263-0f37-41a3-8b2b-dffbae15c72c" testId="c5b04541-5022-a2b2-5140-6d97b87b1156" testName="TC-UI-FE-004 Tìm phòng theo ngày hợp lệ" computerName="LAPTOP-IAI4PEQF" duration="00:00:03.6063048" startTime="2026-12-09T11:41:17.3073096+07:00" endTime="2026-12-09T11:41:20.9135280+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4b37e263-0f37-41a3-8b2b-dffbae15c72c">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.StartsWith() Failure: String start does not match&#xD;
+String:         "Trang phải từ 1 và kích thước trang từ 1 "···&#xD;
+Expected start: "Tìm thấy"</Message>
+          <StackTrace>   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.ValidRoomSearch() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 107&#xD;
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="64f65181-5e20-41d6-82e4-1553ad04d7d6" testId="a95b1a8f-68df-15e5-fc1f-309a39eecbc3" testName="TC-UI-FE-012 Đổi sang phòng trống sạch cùng hạng" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.5034976" startTime="2026-12-09T11:40:25.4224821+07:00" endTime="2026-12-09T11:40:30.9448274+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="64f65181-5e20-41d6-82e4-1553ad04d7d6">
+      <Output>
+        <ErrorInfo>
+          <Message>Dữ liệu demo thiếu Executive Suite trống sạch. Sơ đồ: Phòng 101 / Trống sạch / Standard / Đánh dấu cần dọn / Báo sự cố | Phòng 102 / Cần dọn / Standard / Đã dọn sạch / Báo sự cố | Phòng 201 / Trống sạch / Deluxe King / Đánh dấu cần dọn / Báo sự cố | Phòng 202 / Bảo trì / Deluxe King / Báo sự cố | Phòng 305 / Trống sạch / Deluxe Twin / Đánh dấu cần dọn / Báo sự cố | Phòng 402 / Đang ở / Executive Suite / Báo sự cố</Message>
+          <StackTrace>   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.DemoChangeRoom() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 194&#xD;
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="fcfd8c37-dfe3-4bbf-926d-5c009ec14c5e" testId="e6b4bd90-14df-8495-5dbb-142bce98d1ae" testName="TC-UI-FE-006 Nhắc khách đăng nhập trước khi đặt" computerName="LAPTOP-IAI4PEQF" duration="00:00:03.7730436" startTime="2026-12-09T11:40:35.9789839+07:00" endTime="2026-12-09T11:40:39.7510592+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fcfd8c37-dfe3-4bbf-926d-5c009ec14c5e">
+      <Output>
+        <ErrorInfo>
+          <Message>Cần có hạng phòng trước khi bấm Đặt phòng. Giao diện trả về: Trang phải từ 1 và kích thước trang từ 1 đến 50.</Message>
+          <StackTrace>   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.SearchAndSelectRoom() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 53&#xD;
+   at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.GuestCannotBook() in C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs:line 123&#xD;
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ac3e7526-74e6-4b45-9282-c8c82fa1c51c" testId="b8ab2b44-bfd6-01d1-3986-e597feb13c10" testName="TC-UI-FE-013 Cập nhật phòng đã dọn" computerName="LAPTOP-IAI4PEQF" duration="00:00:05.2245365" startTime="2026-12-09T11:41:06.2349863+07:00" endTime="2026-12-09T11:41:11.4584173+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ac3e7526-74e6-4b45-9282-c8c82fa1c51c" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="TC-UI-FE-011 Gia hạn lưu trú mô phỏng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="10afde6d-9a21-02d3-9675-319b9e57a6a8">
+      <Execution id="8fd2205c-dbbd-47fe-9c6e-4926bbed5305" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoExtend" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-010 Trả phòng mô phỏng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="cc0b2377-94eb-e032-8696-263c98b35a52">
+      <Execution id="7a26bc9b-9494-4c1d-9d54-03b090f0fbcc" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoCheckOut" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-013 Cập nhật phòng đã dọn" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="b8ab2b44-bfd6-01d1-3986-e597feb13c10">
+      <Execution id="ac3e7526-74e6-4b45-9282-c8c82fa1c51c" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoCleaning" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-002 Đăng nhập sai mật khẩu" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="af972809-bed0-e89c-be64-ca7db477ca71">
+      <Execution id="a912138c-48c1-4278-a0f3-268910b229fd" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="InvalidPassword" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-001 Đăng nhập đúng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="efdb8800-cb2a-40c0-efcc-4d21bdcd428d">
+      <Execution id="41a29383-e491-467f-93e5-79b5e1193287" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="CustomerLogin" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-012 Đổi sang phòng trống sạch cùng hạng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="a95b1a8f-68df-15e5-fc1f-309a39eecbc3">
+      <Execution id="64f65181-5e20-41d6-82e4-1553ad04d7d6" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoChangeRoom" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-004 Tìm phòng theo ngày hợp lệ" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="c5b04541-5022-a2b2-5140-6d97b87b1156">
+      <Execution id="4b37e263-0f37-41a3-8b2b-dffbae15c72c" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="ValidRoomSearch" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-014 Báo và xử lý sự cố mô phỏng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="4ed9707a-2ed8-f483-bfa4-19fe252d0f76">
+      <Execution id="7e9ca4cd-5b18-4227-9337-07d96d2fd5f4" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoIncident" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-008 Thanh toán booking mô phỏng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="23cea3b5-12a6-8d16-32bc-96c8c9571855">
+      <Execution id="0493aee8-66a0-4ac2-a51b-ef359ea06b2f" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoPayment" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-007 Khách hàng giữ phòng thành công" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="0547695a-2bf3-c515-b53c-86553c7d0452">
+      <Execution id="8f4baccf-ed90-4134-887a-0a10a3116f9c" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="CustomerCreatesHold" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-005 Từ chối khoảng ngày sai" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="2153d26c-1327-9c00-c637-9f6ec439f6e8">
+      <Execution id="831992ad-b4dc-414d-8b1f-2a5083a39fcc" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="InvalidRoomDates" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-006 Nhắc khách đăng nhập trước khi đặt" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="e6b4bd90-14df-8495-5dbb-142bce98d1ae">
+      <Execution id="fcfd8c37-dfe3-4bbf-926d-5c009ec14c5e" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="GuestCannotBook" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-009 Nhận phòng mô phỏng" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="e4ddcdc8-4229-c90b-f6b5-c09bf5ac74f9">
+      <Execution id="d300232d-e652-49f0-913b-265215b52e84" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="DemoCheckIn" />
+    </UnitTest>
+    <UnitTest name="TC-UI-FE-003 Điều hướng theo vai trò lễ tân" storage="c:\users\admin\appdata\local\temp\aurora-ui-20261209-113727\src\tests\asphotelm2631.tests.ui\bin\debug\net9.0\asphotelm2631.tests.ui.dll" id="8f112fd3-efca-bede-9fb3-31a4cb41aa25">
+      <Execution id="3793a965-bfc8-470b-bd81-148aefed2479" />
+      <TestMethod codeBase="C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\bin\Debug\net9.0\ASPHotelM2631.Tests.Ui.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ASPHotelM2631.Tests.Ui.AuroraFrontendTests" name="ReceptionMenu" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="8f112fd3-efca-bede-9fb3-31a4cb41aa25" executionId="3793a965-bfc8-470b-bd81-148aefed2479" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="af972809-bed0-e89c-be64-ca7db477ca71" executionId="a912138c-48c1-4278-a0f3-268910b229fd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e4ddcdc8-4229-c90b-f6b5-c09bf5ac74f9" executionId="d300232d-e652-49f0-913b-265215b52e84" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cc0b2377-94eb-e032-8696-263c98b35a52" executionId="7a26bc9b-9494-4c1d-9d54-03b090f0fbcc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="efdb8800-cb2a-40c0-efcc-4d21bdcd428d" executionId="41a29383-e491-467f-93e5-79b5e1193287" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10afde6d-9a21-02d3-9675-319b9e57a6a8" executionId="8fd2205c-dbbd-47fe-9c6e-4926bbed5305" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0547695a-2bf3-c515-b53c-86553c7d0452" executionId="8f4baccf-ed90-4134-887a-0a10a3116f9c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23cea3b5-12a6-8d16-32bc-96c8c9571855" executionId="0493aee8-66a0-4ac2-a51b-ef359ea06b2f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4ed9707a-2ed8-f483-bfa4-19fe252d0f76" executionId="7e9ca4cd-5b18-4227-9337-07d96d2fd5f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2153d26c-1327-9c00-c637-9f6ec439f6e8" executionId="831992ad-b4dc-414d-8b1f-2a5083a39fcc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5b04541-5022-a2b2-5140-6d97b87b1156" executionId="4b37e263-0f37-41a3-8b2b-dffbae15c72c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a95b1a8f-68df-15e5-fc1f-309a39eecbc3" executionId="64f65181-5e20-41d6-82e4-1553ad04d7d6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e6b4bd90-14df-8495-5dbb-142bce98d1ae" executionId="fcfd8c37-dfe3-4bbf-926d-5c009ec14c5e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b8ab2b44-bfd6-01d1-3986-e597feb13c10" executionId="ac3e7526-74e6-4b45-9282-c8c82fa1c51c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="14" executed="14" passed="10" failed="4" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.0.1+f8675c32e5 (64-bit .NET 9.0.9)&#xD;
+[xUnit.net 00:00:00.15]   Discovering: ASPHotelM2631.Tests.Ui&#xD;
+[xUnit.net 00:00:00.22]   Discovered:  ASPHotelM2631.Tests.Ui&#xD;
+[xUnit.net 00:00:00.25]   Starting:    ASPHotelM2631.Tests.Ui&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 59534&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 59534.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 61796&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 61796.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 52453&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 52453.&#xD;
+[xUnit.net 00:00:20.53]       Dữ liệu demo thiếu Executive Suite trống sạch. Sơ đồ: Phòng 101 / Trống sạch / Standard / Đánh dấu cần dọn / Báo sự cố | Phòng 102 / Cần dọn / Standard / Đã dọn sạch / Báo sự cố | Phòng 201 / Trống sạch / Deluxe King / Đánh dấu cần dọn / Báo sự cố | Phòng 202 / Bảo trì / Deluxe King / Báo sự cố | Phòng 305 / Trống sạch / Deluxe Twin / Đánh dấu cần dọn / Báo sự cố | Phòng 402 / Đang ở / Executive Suite / Báo sự cố&#xD;
+[xUnit.net 00:00:20.53]       Stack Trace:&#xD;
+[xUnit.net 00:00:20.53]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(194,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.DemoChangeRoom()&#xD;
+[xUnit.net 00:00:20.53]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+[xUnit.net 00:00:20.53]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 62167&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 62167.&#xD;
+[xUnit.net 00:00:25.56]       Cần có hạng phòng trước khi bấm Đặt phòng. Giao diện trả về: Trang phải từ 1 và kích thước trang từ 1 đến 50.&#xD;
+[xUnit.net 00:00:25.56]       Stack Trace:&#xD;
+[xUnit.net 00:00:25.56]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(53,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.SearchAndSelectRoom()&#xD;
+[xUnit.net 00:00:25.56]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(133,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.CustomerCreatesHold()&#xD;
+[xUnit.net 00:00:25.56]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+[xUnit.net 00:00:25.56]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 65196&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 65196.&#xD;
+[xUnit.net 00:00:29.33]       Cần có hạng phòng trước khi bấm Đặt phòng. Giao diện trả về: Trang phải từ 1 và kích thước trang từ 1 đến 50.&#xD;
+[xUnit.net 00:00:29.33]       Stack Trace:&#xD;
+[xUnit.net 00:00:29.33]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(53,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.SearchAndSelectRoom()&#xD;
+[xUnit.net 00:00:29.33]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(123,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.GuestCannotBook()&#xD;
+[xUnit.net 00:00:29.33]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+[xUnit.net 00:00:29.33]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 60986&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 60986.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 63319&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 63319.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 54152&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 54152.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 57521&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 57521.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 57242&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 57242.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 59175&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 59175.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 59543&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 59543.&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 63635&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 63635.&#xD;
+[xUnit.net 00:01:10.49]       Assert.StartsWith() Failure: String start does not match&#xD;
+[xUnit.net 00:01:10.49]       String:         "Trang phải từ 1 và kích thước trang từ 1 "···&#xD;
+[xUnit.net 00:01:10.49]       Expected start: "Tìm thấy"&#xD;
+[xUnit.net 00:01:10.49]       Stack Trace:&#xD;
+[xUnit.net 00:01:10.49]         C:\Users\Admin\AppData\Local\Temp\aurora-ui-20261209-113727\src\tests\ASPHotelM2631.Tests.Ui\AuroraFrontendTests.cs(107,0): at ASPHotelM2631.Tests.Ui.AuroraFrontendTests.ValidRoomSearch()&#xD;
+[xUnit.net 00:01:10.49]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)&#xD;
+[xUnit.net 00:01:10.49]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+Starting ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963}) on port 53471&#xD;
+Only local connections are allowed.&#xD;
+Please see https://chromedriver.chromium.org/security-considerations for suggestions on keeping ChromeDriver safe.&#xD;
+ChromeDriver was started successfully on port 53471.&#xD;
+[xUnit.net 00:01:15.01]   Finished:    ASPHotelM2631.Tests.Ui&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="LAPTOP-IAI4PEQF" outcome="Error" timestamp="2026-12-09T11:40:30.9504885+07:00">
+        <Text>[xUnit.net 00:00:20.53]     TC-UI-FE-012 Đổi sang phòng trống sạch cùng hạng [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="LAPTOP-IAI4PEQF" outcome="Error" timestamp="2026-12-09T11:40:35.9783484+07:00">
+        <Text>[xUnit.net 00:00:25.56]     TC-UI-FE-007 Khách hàng giữ phòng thành công [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="LAPTOP-IAI4PEQF" outcome="Error" timestamp="2026-12-09T11:40:39.7515415+07:00">
+        <Text>[xUnit.net 00:00:29.33]     TC-UI-FE-006 Nhắc khách đăng nhập trước khi đặt [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="LAPTOP-IAI4PEQF" outcome="Error" timestamp="2026-12-09T11:41:20.9139780+07:00">
+        <Text>[xUnit.net 00:01:10.49]     TC-UI-FE-004 Tìm phòng theo ngày hợp lệ [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

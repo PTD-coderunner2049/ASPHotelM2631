@@ -1,0 +1,7 @@
+<form id="payment-form" class="accounting-form">
+  <h3>Ghi nhận thanh toán tại quầy</h3>
+  <label>Số tiền<input name="amount" type="number" min="1" max="{{balance}}" value="{{balance}}" required></label>
+  <label>Phương thức<select name="method"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option></select></label>
+  <input name="reference" type="hidden" value="{{reference}}">
+  <button>Ghi nhận</button>
+</form>

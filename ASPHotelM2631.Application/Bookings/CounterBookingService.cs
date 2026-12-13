@@ -43,6 +43,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     public async Task<BookingDetails> CreateAsync(BookingInput input, string userId, CancellationToken cancellationToken)
     {
+        // Lễ tân chọn phòng cụ thể, khóa loại phòng rồi kiểm tra trùng lịch trong giao dịch.
         var (stay, source) = ValidateInput(input);
         var booking = await bookings.SaveBookingAsync(async token =>
         {
@@ -64,6 +65,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     public Task<BookingDetails> AmendAsync(int id, BookingInput input, CancellationToken cancellationToken)
     {
+        // Khi đổi ngày/phòng, tính lại giá và không cho tổng mới thấp hơn tiền đã thu.
         var (stay, source) = ValidateInput(input);
         return bookings.SaveBookingAsync(async token =>
         {
@@ -94,6 +96,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     public Task<BookingDetails> ConfirmAsync(int id, decimal paidAmount, CancellationToken cancellationToken)
     {
+        // Chênh lệch tiền đã thu được ghi thành khoản Deposit bằng tiền mặt.
         if (paidAmount < 0 || decimal.Round(paidAmount, 2) != paidAmount)
             throw Invalid("Số tiền đã thu không hợp lệ.");
         return bookings.SaveBookingAsync(async token =>
@@ -116,6 +119,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
         }, cancellationToken);
     }
 
+    // Hủy tại quầy tính tiền hoàn theo mốc 24 giờ trước giờ nhận phòng.
     public Task<BookingDetails> CancelAsync(int id, CancellationToken cancellationToken) =>
         bookings.SaveBookingAsync(async token =>
         {
@@ -148,6 +152,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     private async Task SetStayAsync(Booking booking, Room room, Stay stay, int count, string source, CancellationToken token)
     {
+        // Giá chốt theo từng đêm có áp dụng SeasonalRate, rồi lưu vào booking.
         booking.RoomId = room.Id;
         booking.Room = room;
         booking.RoomTypeId = room.RoomTypeId;

@@ -31,4 +31,4 @@ jobs:
           path: |
             docs/testing/generated/
             TestResults/*.trx
-      # UI (Selenium) và Live HTTPS cố ý KHÔNG chạy ở đây: cần người XEM test chạy (xem docs/testing/UI-EVIDENCE.md).
+      # Live HTTPS không chạy trong workflow này.

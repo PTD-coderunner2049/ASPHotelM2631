@@ -100,8 +100,16 @@ public sealed class DatabaseSchemaTests
             await db.Database.EnsureCreatedAsync();
             await RoomSeeder.SeedAsync(provider);
             Assert.True(await db.Rooms.AnyAsync(room => room.RoomNumber == "101"));
+            var roomsByFloor = await db.Rooms.GroupBy(room => room.Floor)
+                .Select(group => new { Floor = group.Key, Count = group.Count() })
+                .ToListAsync();
+            Assert.Equal(9, roomsByFloor.Count);
+            Assert.Equal(Enumerable.Range(1, 9), roomsByFloor.Select(group => group.Floor).Order());
+            Assert.All(roomsByFloor, group => Assert.Equal(5, group.Count));
             var booking = await db.Bookings.SingleAsync(item => item.Code == "BKDEMO1234");
             Assert.Equal(BookingStatus.Confirmed, booking.Status);
+            await RoomSeeder.SeedAsync(provider);
+            Assert.Equal(45, await db.Rooms.CountAsync());
         }
         finally
         {

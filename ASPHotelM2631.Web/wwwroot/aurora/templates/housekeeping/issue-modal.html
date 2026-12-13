@@ -1,0 +1,19 @@
+<div class="modal-backdrop">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="issue-title">
+    <div class="modal-head">
+      <h2 id="issue-title">Báo cáo sự cố · phòng {{number}}</h2>
+      <button type="button" class="secondary" data-click="closeIssueModal" data-id="">Đóng</button>
+    </div>
+    <p class="muted">Báo cáo sẽ được gửi đến lễ tân và quản trị.</p>
+    <form data-action="issue">
+      <div class="formgrid">
+        <input type="hidden" name="roomId" value="{{id}}">
+        <label>Mô tả sự cố<textarea name="description" rows="4" maxlength="500" required></textarea></label>
+        <label>Cần khóa phòng để xử lý?<select name="blocksRoom">
+          <option value="false">Không</option><option value="true">Có</option>
+        </select></label>
+      </div>
+      <button>Gửi báo cáo</button>
+    </form>
+  </div>
+</div>

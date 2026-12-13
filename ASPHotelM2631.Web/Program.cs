@@ -50,6 +50,9 @@ public class Program
         // Database
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(connectionString));
+        builder.Services.AddScoped<OnlineArrivalPreparationJob>();
+        if (!builder.Environment.IsEnvironment("Testing"))
+            builder.Services.AddHostedService<RoomPreparationWorker>();
 
         // Identity and authentication
         builder.Services
@@ -70,7 +73,7 @@ public class Program
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
 
-        // Register JWT authentication after AddIdentity so JWT is the default scheme.
+        // JWT là cách xác thực mặc định cho API sau khi Identity đã được đăng ký.
         builder.Services
             .AddAuthentication(options =>
             {
@@ -95,7 +98,8 @@ public class Program
                     RoleClaimType = "role"
                 };
 
-                // Check that the account still exists, is not locked, and has the same security stamp.
+                // Mỗi request có JWT đều kiểm tra user còn hoạt động và security stamp chưa đổi.
+                // Vì vậy đăng xuất/khóa tài khoản có hiệu lực dù token chưa tới hạn.
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = async context =>
@@ -186,7 +190,8 @@ public class Program
                     }));
         });
 
-        builder.Services.AddControllersWithViews();
+        builder.Services.AddControllers();
+        builder.Services.AddProblemDetails();
 
         var app = builder.Build();
 
@@ -197,21 +202,20 @@ public class Program
         }
         else
         {
-            app.UseExceptionHandler("/Home/Error");
+            app.UseExceptionHandler();
             app.UseHsts();
         }
 
         app.UseHttpsRedirection();
+        app.UseStaticFiles();
         app.UseRouting();
         app.UseRateLimiter();
+        // Xác thực token trước, rồi [Authorize] trên controller quyết định vai trò được gọi API.
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapStaticAssets();
-        app.MapControllerRoute(
-            name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}")
-            .WithStaticAssets();
+        app.MapGet("/", () => Results.Redirect("/aurora/index.html"));
+        app.MapControllers();
 
         // Apply migrations and seed development data.
         if (app.Environment.IsDevelopment())
@@ -222,6 +226,7 @@ public class Program
             await services.GetRequiredService<AppDbContext>().Database.MigrateAsync();
             await IdentitySeeder.SeedAsync(services, includeTestUsers: true);
             await RoomSeeder.SeedAsync(app.Services);
+            await DemoScenarioSeeder.SeedAsync(services);
         }
 
         app.Run();

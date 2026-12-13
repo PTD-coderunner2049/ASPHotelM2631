@@ -20,6 +20,8 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
 
     public async Task<PagedResult<RoomDto>> SearchAsync(RoomSearchRequest c)
     {
+        // Đây là danh sách phòng vật lý để hiển thị; booking online chưa gán RoomId
+        // được tính vào công suất loại phòng ở RoomAvailability khi tạo booking.
         var rooms = PublicRooms();
 
         if (c.RoomTypeId is { } typeId) rooms = rooms.Where(r => r.RoomTypeId == typeId);
@@ -27,7 +29,8 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
         if (c.MinPrice is { } min) rooms = rooms.Where(r => r.RoomType.BasePrice >= min);
         if (c.MaxPrice is { } max) rooms = rooms.Where(r => r.RoomType.BasePrice <= max);
 
-        // Có ngày thì dựa vào Bookings: loại phòng có đặt phòng còn hiệu lực trùng ngày
+        // Khoảng ngày là [checkIn, checkOut); loại phòng chưa đủ để xác định RoomId nào trống.
+        // Chỉ loại các phòng đã được gán booking trùng lịch.
         if (c.CheckIn is { } checkIn && c.CheckOut is { } checkOut)
         {
             rooms = rooms.Where(r => !db.Bookings.Any(b =>
@@ -49,6 +52,7 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
         return new PagedResult<RoomDto>(items, c.Page, c.PageSize, total);
     }
 
+    // id là Room.Id trong DB, không phải RoomNumber hiển thị ở FE.
     public Task<RoomDto?> GetAsync(int id) =>
         PublicRooms().Where(r => r.Id == id).Select(ToDto).FirstOrDefaultAsync();
 
