@@ -79,6 +79,7 @@ public static class RoomSeeder
         var minibar = await db.Services.SingleAsync(service => service.Name == "Minibar");
 
         await EnsurePaymentAsync(db, checkedOutBooking, "Payment", "Cash", "Succeeded", 2_550_000, "TXN-DEMO-4001", "CASH-DEMO-4001", "00", now.AddDays(-2), now.AddDays(-2));
+        await EnsurePaymentAsync(db, checkedOutBooking, "Payment", "Cash", "Succeeded", 400_000, "TXN-DEMO-4001-SERVICES", "CASH-DEMO-4001-SERVICES", "00", now.AddDays(-2), now.AddDays(-2));
         await EnsurePaymentAsync(db, demoBooking, "Deposit", "Transfer", "Succeeded", 500_000, "TXN-DEMO-1234", "BANK-DEMO-1234", "00", now.AddDays(-1), now.AddDays(-1));
         await EnsurePaymentAsync(db, heldBooking, "Payment", "Card", "Pending", heldBooking.TotalAmount, "TXN-DEMO-2001", null, null, now, null);
 
