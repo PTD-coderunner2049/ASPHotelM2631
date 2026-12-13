@@ -10,6 +10,7 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
 
     public Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync() => store.GetCleaningListAsync();
 
+    // Buồng phòng chỉ được gửi ba trạng thái này; store ngăn ghi đè phòng đang ở/bảo trì.
     public Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, UpdateRoomStatusRequest request) =>
         request.Status?.Trim() switch
         {
@@ -21,6 +22,7 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
 
     public Task<OpResult<IncidentDto>> ReportAsync(int roomId, ReportIncidentRequest request, string userId)
     {
+        // BlocksRoom quyết định sự cố có đưa phòng sang Maintenance hay không.
         var text = request.Description?.Trim() ?? "";
         return text.Length is 0 or > 500
             ? Invalid("Mô tả sự cố phải từ 1 đến 500 ký tự.")
@@ -32,6 +34,7 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
 
     public Task<OpResult<IncidentDto>> ResolveAsync(int incidentId, ResolveIncidentRequest request)
     {
+        // Store chỉ mở lại phòng khi không còn sự cố chặn phòng nào khác.
         var text = request.Resolution?.Trim() ?? "";
         return text.Length is 0 or > 500
             ? Invalid("Cách xử lý phải từ 1 đến 500 ký tự.")

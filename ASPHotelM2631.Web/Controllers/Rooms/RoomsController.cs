@@ -12,6 +12,7 @@ namespace ASPHotelM2631.Web.Controllers.Rooms;
 [Route("api")]
 public sealed class RoomsController(IRoomSearchService rooms) : ControllerBase
 {
+    // Query ngày/số khách/giá/phân trang được service kiểm tra trước khi tìm DB.
     [HttpGet("rooms")]
     public async Task<IActionResult> Search([FromQuery] RoomSearchRequest request)
     {
@@ -19,6 +20,7 @@ public sealed class RoomsController(IRoomSearchService rooms) : ControllerBase
         return outcome.Error is null ? Ok(outcome.Data) : BadRequest(new { message = outcome.Error });
     }
 
+    // id là khóa chính của phòng trong DB, không phải số phòng hiển thị như 101.
     [HttpGet("rooms/{id:int}")]
     public async Task<IActionResult> Get(int id)
     {

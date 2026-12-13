@@ -11,6 +11,7 @@ namespace ASPHotelM2631.Web.Controllers.Rooms;
 [Route("api")]
 public sealed class RoomTypesController(IRoomDetailService details) : ControllerBase
 {
+    // Chi tiết loại phòng có thể dùng ngày lưu trú để tính giá/khả dụng.
     [HttpGet("room-types/{id:int}")]
     public async Task<IActionResult> Get(int id, [FromQuery] RoomTypeDetailRequest request)
     {

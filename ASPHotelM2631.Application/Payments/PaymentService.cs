@@ -5,6 +5,7 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
     public async Task<StartOutcome> StartAsync(string userId, string bookingCode)
     {
         var nowUtc = DateTime.UtcNow;
+        // Ghi Pending trước khi gọi Stripe để có TxnRef đối chiếu lúc trình duyệt quay lại.
         var (code, pending, error) = await store.CreatePendingAsync(userId, bookingCode, nowUtc);
         if (code != StartCode.Ok || pending is null)
             return new StartOutcome(code, Error: error);
@@ -20,6 +21,7 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
         }
         catch
         {
+            // Stripe lỗi: bản ghi Pending không được để lại như một phiên còn thanh toán được.
             await store.FailPendingAsync(pending.TxnRef);
             throw;
         }
@@ -34,9 +36,11 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
 
 public async Task<PaymentResultDto?> HandleReturnAsync(string sessionId)
 {
+    // Không tin query string về trạng thái: hỏi Stripe bằng session_id rồi mới cập nhật DB.
     var result = await gateway.GetResultAsync(sessionId);
     if (result is null) return null;
 
+    // ApplyAsync xử lý lặp an toàn; tiền đã thu nhưng hết phòng được đánh dấu PaidNeedsRefund.
     var applied = await store.ApplyAsync(result, DateTime.UtcNow);
     if (applied is ApplyCode.InvalidAmount or ApplyCode.NotFound) return null;
     var dto = await store.GetResultAsync(result.TxnRef);

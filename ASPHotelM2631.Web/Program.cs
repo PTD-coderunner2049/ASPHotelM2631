@@ -73,7 +73,7 @@ public class Program
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
 
-        // Register JWT authentication after AddIdentity so JWT is the default scheme.
+        // JWT là cách xác thực mặc định cho API sau khi Identity đã được đăng ký.
         builder.Services
             .AddAuthentication(options =>
             {
@@ -98,7 +98,8 @@ public class Program
                     RoleClaimType = "role"
                 };
 
-                // Check that the account still exists, is not locked, and has the same security stamp.
+                // Mỗi request có JWT đều kiểm tra user còn hoạt động và security stamp chưa đổi.
+                // Vì vậy đăng xuất/khóa tài khoản có hiệu lực dù token chưa tới hạn.
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = async context =>
@@ -209,6 +210,7 @@ public class Program
         app.UseStaticFiles();
         app.UseRouting();
         app.UseRateLimiter();
+        // Xác thực token trước, rồi [Authorize] trên controller quyết định vai trò được gọi API.
         app.UseAuthentication();
         app.UseAuthorization();
 

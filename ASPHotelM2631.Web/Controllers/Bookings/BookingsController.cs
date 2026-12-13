@@ -9,10 +9,12 @@ namespace ASPHotelM2631.Web.Controllers;
 [ApiController]
 [Authorize(Roles = RoleNames.Customer)]
 [Route("api/bookings")]
+// Booking online thuộc về khách trong JWT; UserId được truyền xuống service/store ở mọi route.
 public sealed class BookingsController(IBookingService bookings, IWebHostEnvironment env) : ControllerBase
 {
     private string UserId => User.FindFirstValue("sub")!;
 
+    // Khách chọn loại phòng, ngày và số khách; booking mới ở trạng thái Held để chờ trả tiền.
     [HttpPost]
     public async Task<IActionResult> Create(CreateBookingRequest request)
     {
@@ -27,6 +29,7 @@ public sealed class BookingsController(IBookingService bookings, IWebHostEnviron
         };
     }
 
+    // Chỉ trả booking của chính khách đang đăng nhập.
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
         Ok(await bookings.ListAsync(UserId, page, pageSize));
@@ -38,6 +41,7 @@ public sealed class BookingsController(IBookingService bookings, IWebHostEnviron
         return b is null ? NotFound(new { message = "Không tìm thấy đặt phòng." }) : Ok(b);
     }
 
+    // Hủy được booking hợp lệ trước ngày nhận phòng; store cập nhật có điều kiện.
     [HttpDelete("{code}")]
     public async Task<IActionResult> Cancel(string code)
     {
@@ -50,7 +54,7 @@ public sealed class BookingsController(IBookingService bookings, IWebHostEnviron
         };
     }
 
-    // CHỈ ĐỂ TEST: giả lập thanh toán thành công. Xóa action này khi làm cổng thanh toán thật.
+    // Chỉ mở ở Development để thử luồng xác nhận mà không gọi Stripe.
     [HttpPost("{code}/simulated-payment")]
     public async Task<IActionResult> SimulatedPayment(string code)
     {

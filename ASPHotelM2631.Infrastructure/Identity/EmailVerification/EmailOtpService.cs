@@ -64,6 +64,7 @@ public sealed class EmailOtpService(
 
     public async Task<AuthenticationStatus> ConfirmAsync(string identifier, string code)
     {
+        // Chỉ lấy mã mới nhất còn hạn/chưa dùng; mã sai bị giới hạn số lần đoán.
         var user = await users.FindByNameAsync(identifier);
         if (user is null || user.EmailConfirmed) return AuthenticationStatus.InvalidCode;
 
@@ -95,6 +96,7 @@ public sealed class EmailOtpService(
 
         otp.UsedAt = now;
         user.EmailConfirmed = true;
+        // Một mã đã dùng không thể xác thực lại; EmailConfirmed mở đường cho đăng nhập.
         await users.UpdateAsync(user);   // lưu cả hai thay đổi (cùng một DbContext)
         return AuthenticationStatus.Succeeded;
     }

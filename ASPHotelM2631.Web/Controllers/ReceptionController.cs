@@ -49,6 +49,7 @@ public sealed class ReceptionController(CounterBookingService bookings, GuestSer
     [HttpPost("bookings")]
     public async Task<ActionResult<BookingDetails>> CreateBooking(BookingInput input, CancellationToken cancellationToken)
     {
+        // Booking tại quầy chọn RoomId cụ thể; luồng online chỉ giữ chỗ theo loại phòng.
         var booking = await bookings.CreateAsync(input, User.FindFirstValue("sub")!, cancellationToken);
         return CreatedAtAction(nameof(Booking), new { id = booking.Id }, booking);
     }
@@ -58,6 +59,7 @@ public sealed class ReceptionController(CounterBookingService bookings, GuestSer
         bookings.AmendAsync(id, input, cancellationToken);
 
     [HttpPost("bookings/{id:int}/confirm")]
+    // Ghi số tiền lễ tân đã thu rồi chuyển booking Pending sang Confirmed.
     public Task<BookingDetails> ConfirmBooking(int id, ConfirmReceptionBooking input, CancellationToken cancellationToken) =>
         bookings.ConfirmAsync(id, input.PaidAmount, cancellationToken);
 

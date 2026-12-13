@@ -14,6 +14,7 @@ public sealed class EfCounterBookingStore(AppDbContext db) : ICounterBookingStor
     public async Task<IReadOnlyList<Room>> FindAvailableRoomsAsync(Stay stay, int? roomTypeId,
         CancellationToken cancellationToken)
     {
+        // Loại phòng trùng booking đã gán RoomId, rồi kiểm tra cả công suất loại phòng.
         var conflicts = Occupying(stay, null);
         var rooms = await db.Rooms.AsNoTracking().Include(room => room.RoomType)
             .Where(room => room.IsActive && room.RoomType.IsActive && room.Status != RoomStatus.Maintenance
@@ -36,6 +37,7 @@ public sealed class EfCounterBookingStore(AppDbContext db) : ICounterBookingStor
     public async Task<bool> IsRoomBlockedAsync(int roomId, Stay stay, int? exceptBooking,
         CancellationToken cancellationToken)
     {
+        // Một phòng bị chặn nếu trùng lịch riêng hoặc loại phòng đã hết công suất.
         if (await Occupying(stay, exceptBooking).AnyAsync(booking => booking.RoomId == roomId, cancellationToken))
             return true;
         var roomTypeId = await db.Rooms.Where(room => room.Id == roomId)
@@ -131,6 +133,7 @@ public sealed class EfCounterBookingStore(AppDbContext db) : ICounterBookingStor
 
     public async Task LockRoomTypesAsync(int roomTypeId, int? previousRoomTypeId, CancellationToken cancellationToken)
     {
+        // Khóa theo thứ tự Id cố định khi đổi loại phòng để giảm nguy cơ deadlock.
         if (!db.Database.IsSqlServer()) return;
         var first = Math.Min(roomTypeId, previousRoomTypeId ?? roomTypeId);
         var second = Math.Max(roomTypeId, previousRoomTypeId ?? roomTypeId);
@@ -146,6 +149,7 @@ public sealed class EfCounterBookingStore(AppDbContext db) : ICounterBookingStor
 
     public async Task<T> SaveBookingAsync<T>(Func<CancellationToken, Task<T>> change, CancellationToken cancellationToken)
     {
+        // Thao tác booking tại quầy lưu trong một giao dịch; lỗi cạnh tranh thành HTTP conflict.
         await using var tx = db.Database.IsRelational()
             ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken) : null;
         try
