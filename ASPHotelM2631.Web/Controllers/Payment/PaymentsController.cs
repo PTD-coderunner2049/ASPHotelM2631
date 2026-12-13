@@ -8,10 +8,12 @@ namespace ASPHotelM2631.Web.Controllers;
 
 [ApiController]
 [Route("api")]
+// Bắt đầu thanh toán cần JWT khách; URL Stripe trả về là route công khai.
 public sealed class PaymentsController(IPaymentService payments, IConfiguration config) : ControllerBase
 {
     private string UserId => User.FindFirstValue("sub")!;
 
+    // Tạo bản ghi Pending rồi nhận URL checkout để trình duyệt chuyển sang Stripe.
     [Authorize(Roles = RoleNames.Customer)]
     [HttpPost("bookings/{code}/payments")]
     public async Task<IActionResult> Start(string code)
@@ -25,6 +27,7 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
         };
     }
 
+    // Tra cứu lịch sử thanh toán chỉ khi booking thuộc khách trong JWT.
     [Authorize(Roles = RoleNames.Customer)]
     [HttpGet("bookings/{code}/payments")]
     public async Task<IActionResult> List(string code)
@@ -35,6 +38,7 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
             : Ok(list);
     }
 
+    // Stripe đưa session_id về đây; service hỏi lại Stripe rồi mới chốt trạng thái trong DB.
     [AllowAnonymous]
     [HttpGet("payments/stripe/return")]
     public async Task<IActionResult> Return([FromQuery(Name = "session_id")] string sessionId)
@@ -43,6 +47,7 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
         if (result is null)
             return BadRequest(new { message = "Không xác nhận được thanh toán." });
 
+        // Có FrontendResultUrl thì quay lại màn hình kết quả; nếu không, trả JSON.
         var frontend = config["Stripe:FrontendResultUrl"];
         return string.IsNullOrWhiteSpace(frontend)
             ? Ok(result)

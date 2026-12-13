@@ -15,10 +15,12 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
         CancellationToken cancellationToken = default)
     {
         var localNow = nowUtc.ToOffset(LocalOffset);
+        // Chỉ bắt đầu từ giờ nhận phòng trừ leadTime (mặc định 2 giờ, theo UTC+7).
         if (localNow.TimeOfDay < checkInTime.ToTimeSpan() - leadTime)
             return 0;
 
         var today = DateOnly.FromDateTime(localNow.DateTime);
+        // Chỉ booking Online đã Confirmed đến hôm nay; booking tại quầy do lễ tân chọn phòng.
         var roomTypeIds = await db.Bookings
             .Where(booking => booking.Source == "Online"
                 && booking.Status == BookingStatus.Confirmed
@@ -60,6 +62,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
 
                 if (room is null)
                 {
+                    // Online booking chỉ giữ loại phòng lúc tạo; lúc gần check-in mới chọn RoomId.
                     var occupiedRoomIds = await db.Bookings
                         .Occupying(nowUtc.UtcDateTime)
                         .Where(other => other.Id != booking.Id
@@ -92,6 +95,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                 if (room.Status is RoomStatus.Maintenance or RoomStatus.Occupied)
                     continue;
 
+                // Phòng đã được dọn/sẵn sàng hôm nay không bị đánh dấu Dirty lần nữa.
                 var marked = await db.Rooms
                     .Where(candidate => candidate.Id == room.Id
                         && candidate.PreparationMarkedForDate != today

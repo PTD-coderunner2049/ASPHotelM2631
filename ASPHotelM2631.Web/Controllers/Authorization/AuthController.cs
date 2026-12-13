@@ -7,8 +7,10 @@ namespace ASPHotelM2631.Web.Controllers.Authorization;
 
 [ApiController]
 [Route("api")]
+// HTTP layer: chuyển kết quả xác thực thành mã 201/400/401/403/423 cho FE.
 public sealed class AuthApiController(IAuthenticationService auth) : ControllerBase
 {
+    // Tạo tài khoản khách; nếu dùng email, bước tiếp theo là xác thực OTP.
     [HttpPost("users")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
@@ -25,6 +27,7 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         };
     }
 
+    // Đăng nhập trả JWT, thời điểm hết hạn và vai trò để FE chọn trang tương ứng.
     [HttpPost("sessions")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
@@ -50,6 +53,7 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         };
     }
 
+    // Hai route dưới cần JWT hợp lệ; đăng xuất làm mất hiệu lực phiên ở tầng Identity.
     [Authorize]
     [HttpGet("sessions/current")]
     public IActionResult Current() => Ok(new
@@ -68,6 +72,7 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         return NoContent();
     }
 
+    // Trả 202 cả khi email chưa có tài khoản, tránh tiết lộ tài khoản tồn tại.
     [AllowAnonymous]
     [HttpPost("email-verifications")]   // gửi hoặc gửi lại mã
     public async Task<IActionResult> SendCode(EmailRequest request)
@@ -78,6 +83,7 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
             : Accepted(new { message = "Mã xác thực đã được gửi tới email của bạn. Nếu chưa thấy, hãy kiểm tra thư rác hoặc thử gửi lại sau 60 giây." });
     }
 
+    // Xác thực OTP xong thì tài khoản email mới có thể đăng nhập.
     [AllowAnonymous]
     [HttpPost("email-verifications/confirm")]   // nhập mã
     public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request)

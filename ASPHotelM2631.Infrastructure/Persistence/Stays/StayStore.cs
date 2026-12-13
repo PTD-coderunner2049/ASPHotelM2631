@@ -52,6 +52,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> CheckInAsync(string code, int? roomId, DateOnly today, DateTime now) =>
         ModifyAsync(code, async booking =>
         {
+            // Check-in yêu cầu booking đã xác nhận, đúng ngày và có giấy tờ khách lưu trú.
             if (booking.Status != BookingStatus.Confirmed) return "Chỉ check-in đặt phòng ở trạng thái Confirmed.";
             if (today < booking.CheckInDate || today >= booking.CheckOutDate)
                 return "Hôm nay không nằm trong thời gian lưu trú của đặt phòng.";
@@ -69,6 +70,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     ? "Không còn phòng sạch và trống thuộc loại này."
                     : "Phòng không dùng được: khác loại, chưa dọn, đang bảo trì hoặc đã có khách.";
 
+            // Gán phòng thực tế khi khách đến, rồi chuyển cả phòng và booking sang đang ở.
             room.Status = RoomStatus.Occupied;
             booking.RoomId = room.Id;
             booking.Status = BookingStatus.CheckedIn;
@@ -82,6 +84,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         {
             if (booking.Status != BookingStatus.CheckedIn) return "Đặt phòng này chưa check-in hoặc đã check-out.";
 
+            // Chốt tiền phòng, dịch vụ và số đã thanh toán trước khi ghi hóa đơn.
             var serviceAmount = await db.ServiceUsages
                 .Where(usage => usage.BookingId == booking.Id && !usage.IsVoided)
                 .SumAsync(usage => (decimal?)(usage.Quantity * usage.UnitPrice)) ?? 0;
@@ -105,6 +108,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     PaidAt = now
                 });
 
+            // Hóa đơn và khoản thu còn thiếu được lưu cùng lần check-out.
             if (invoice is null)
             {
                 invoice = new Invoice { BookingId = booking.Id, IssuedAt = now };
@@ -115,6 +119,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             invoice.TotalAmount = total;
             invoice.Status = InvoiceStatus.Paid;
 
+            // Sau khi khách rời đi, phòng cần dọn trước khi có thể đón khách tiếp.
             if (booking.RoomId is { } roomId)
             {
                 var room = await db.Rooms.SingleAsync(room => room.Id == roomId);
@@ -129,6 +134,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> ExtendAsync(string code, DateOnly newCheckOut, DateOnly today) =>
         ModifyAsync(code, async booking =>
         {
+            // Gia hạn kiểm tra các đêm mới và cập nhật tổng tiền theo giá từng đêm.
             if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.CheckedIn))
                 return "Chỉ gia hạn đặt phòng đã xác nhận hoặc đang ở.";
             if (newCheckOut <= booking.CheckOutDate || newCheckOut <= today)
@@ -160,6 +166,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> ChangeRoomAsync(string code, int roomId, DateOnly today) =>
         ModifyAsync(code, async booking =>
         {
+            // Khách đang ở chỉ chuyển sang phòng Available; phòng cũ được đánh dấu cần dọn.
             if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.CheckedIn))
                 return "Chỉ đổi phòng cho đặt phòng đã xác nhận hoặc đang ở.";
             if (booking.RoomId == roomId) return "Khách đã ở phòng này.";
@@ -230,6 +237,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             var error = await change(booking);
             if (error is not null) return OpResult<StayDto>.Conflict(error);
 
+            // Khóa booking và loại phòng giữ việc kiểm tra, đổi trạng thái và lưu trong một giao dịch.
             await db.SaveChangesAsync();
             await tx.CommitAsync();
         }

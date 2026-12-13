@@ -15,6 +15,7 @@ public sealed class StayService(IStayStore store) : IStayService
 
     public Task<OpResult<StayDto>> UpdateGuestAsync(string code, GuestInfoRequest request)
     {
+        // Kiểm tra giấy tờ và số khách tại service; store sẽ kiểm tra trạng thái booking/sức chứa.
         var id = request.IdNumber?.Trim().ToUpperInvariant() ?? "";
         // CCCD 12 số, CMND 9 số, hoặc hộ chiếu 6-20 chữ và số
         if (!Regex.IsMatch(id, "^[A-Z0-9]{6,20}$"))
@@ -26,11 +27,13 @@ public sealed class StayService(IStayStore store) : IStayService
         return store.UpdateGuestAsync(Normalize(code), request with { IdNumber = id });
     }
 
+    // Ngày ở lấy theo StayRules; không tin ngày do client tự gửi.
     public Task<OpResult<StayDto>> CheckInAsync(string code, CheckInRequest request) =>
         store.CheckInAsync(Normalize(code), request.RoomId, StayRules.Today(), DateTime.UtcNow);
 
     public Task<OpResult<StayDto>> CheckOutAsync(string code, CheckOutRequest request)
     {
+        // Số tiền và phương thức hợp lệ mới được chuyển xuống store để chốt hóa đơn.
         if (request.CollectedAmount < 0) return Invalid("Số tiền thu không được âm.");
         var method = request.Method?.Trim() ?? "Cash";
         return Methods.Contains(method)
@@ -38,6 +41,7 @@ public sealed class StayService(IStayStore store) : IStayService
             : Invalid("Phương thức thanh toán: Cash, Card hoặc Transfer.");
     }
 
+    // Store kiểm tra lại công suất/lịch trống khi gia hạn hoặc đổi phòng.
     public Task<OpResult<StayDto>> ExtendAsync(string code, ExtendStayRequest request) =>
         request.NewCheckOut is { } date
             ? store.ExtendAsync(Normalize(code), date, StayRules.Today())

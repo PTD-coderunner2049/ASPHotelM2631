@@ -9,6 +9,7 @@ public sealed class RoomPreparationWorker(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Có thể chỉnh giờ check-in và khoảng chuẩn bị trong cấu hình Housekeeping.
         var checkInText = configuration["Housekeeping:CheckInTime"];
         var checkInTime = TimeOnly.TryParseExact(checkInText, "HH:mm", out var parsed)
             ? parsed
@@ -16,6 +17,7 @@ public sealed class RoomPreparationWorker(
         var leadMinutes = configuration.GetValue("Housekeeping:PreparationLeadMinutes", 120);
         var leadTime = TimeSpan.FromMinutes(Math.Clamp(leadMinutes, 0, 720));
 
+        // Chạy ngay khi ứng dụng khởi động rồi kiểm tra lại mỗi phút.
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         do
         {

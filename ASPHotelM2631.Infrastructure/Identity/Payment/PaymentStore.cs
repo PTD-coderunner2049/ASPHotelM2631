@@ -11,6 +11,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
     public async Task<(StartCode Code, PendingPayment? Pending, string? Error)> CreatePendingAsync(
         string userId, string bookingCode, DateTime nowUtc)
     {
+        // Chỉ chủ booking được tạo phiên thanh toán cho booking của mình.
         var b = await db.Bookings.AsNoTracking()
             .Where(x => x.Code == bookingCode && db.Guests.Any(g => g.GuestId == x.GuestId && g.UserId == userId))
             .Select(x => new { x.Id, x.Status, x.HoldExpiresAt, x.TotalAmount })
@@ -36,6 +37,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             return (StartCode.NotPayable, null,
                 "Đặt phòng không ở trạng thái chờ thanh toán hoặc sắp hết hạn giữ chỗ.");
 
+        // Không tạo thêm phiên khi đã có giao dịch chờ hoặc đã nhận tiền.
         var hasExistingPayment = await db.Payments.AnyAsync(p =>
             p.BookingId == b.Id
             && (p.Status == "Pending" || p.Status == "Succeeded" || p.Status == "PaidNeedsRefund"));
@@ -43,6 +45,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             return (StartCode.NotPayable, null,
                 "Đã tồn tại giao dịch thanh toán cho đặt phòng này.");
 
+        // TxnRef là khóa nối bản ghi nội bộ với ClientReferenceId của Stripe.
         var payment = new Payment
         {
             BookingId = b.Id,
@@ -67,6 +70,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
     public async Task<ApplyCode> ApplyAsync(GatewayResult r, DateTime now)
     {
+        // Kết quả từ cổng thanh toán chỉ được ghi một lần và phải khớp số tiền.
         var pay = await db.Payments.AsNoTracking()
             .Where(p => p.TxnRef == r.TxnRef)
             .Select(p => new { p.PaymentId, p.BookingId, p.Amount, p.Status })
@@ -98,10 +102,12 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
                 $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {b.RoomTypeId}")
                 .ToListAsync();
 
+            // Nếu hold hết hạn, chỉ xác nhận khi loại phòng vẫn còn công suất.
             var canConfirm = b.Status == BookingStatus.Held
                 && (b.HoldExpiresAt > now
                     || await RoomAvailability.CountAsync(db, b.RoomTypeId, b.CheckInDate, b.CheckOutDate) > 0);
 
+            // Nếu không thể xác nhận, giữ tiền ở trạng thái cần hoàn để kế toán xử lý.
             if (canConfirm)
                 await db.Bookings.Where(x => x.Id == pay.BookingId && x.Status == BookingStatus.Held)
                     .ExecuteUpdateAsync(s => s
@@ -129,6 +135,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
     public async Task<IReadOnlyList<PaymentDto>?> ListAsync(string userId, string bookingCode)
     {
+        // Danh sách giao dịch cũng kiểm tra quyền sở hữu booking.
         var owned = await db.Bookings.AnyAsync(b =>
             b.Code == bookingCode && db.Guests.Any(g => g.GuestId == b.GuestId && g.UserId == userId));
         if (!owned) return null;

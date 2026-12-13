@@ -88,6 +88,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         var changed = target == RoomStatus.Available
             ? await rooms.ExecuteUpdateAsync(update => update
                 .SetProperty(room => room.Status, target)
+                // Đã dọn xong hôm nay: worker không đánh dấu Dirty lại cùng ngày.
                 .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today()))
             : await rooms.ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
 
@@ -114,6 +115,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             CreatedAt = now
         };
         db.RoomIncidents.Add(incident);
+        // Sự cố chặn phòng mới chuyển sang Maintenance; báo cáo thường chỉ được ghi nhận.
         if (blocksRoom) room.Status = RoomStatus.Maintenance;
         await db.SaveChangesAsync();
 
@@ -149,6 +151,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
 
         if (incident.BlocksRoom)
         {
+            // Nếu không còn sự cố chặn phòng nào khác, trả phòng về Occupied hoặc Dirty.
             var occupied = await db.Bookings.AnyAsync(booking =>
                 booking.RoomId == incident.RoomId
                 && booking.Status == BookingStatus.CheckedIn);

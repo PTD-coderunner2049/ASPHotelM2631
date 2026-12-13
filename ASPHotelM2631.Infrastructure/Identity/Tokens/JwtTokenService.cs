@@ -21,12 +21,14 @@ public sealed class JwtTokenService(IConfiguration config) : ITokenService
 
         var claims = new List<Claim>
         {
+            // sub định danh chủ tài khoản; securityStamp giúp vô hiệu token khi đăng xuất/khóa.
             new("sub", userId),
             new("name", userName),
             new("fullName", fullName),
             new("securityStamp", securityStamp)
         };
 
+        // [Authorize(Roles = ...)] đọc các claim role này ở controller.
         claims.AddRange(roles.Select(r => new Claim("role", r)));
 
         var jwt = new JwtSecurityToken(
