@@ -8,7 +8,102 @@
     <link rel="stylesheet" href="../css/customer.css" />
   </head>
   <body data-role="customer">
+    <header class="top">
+      <a class="brand" href="customer.html">aurora<span>hotel.</span></a>
+      <nav class="nav" aria-label="Khách hàng">
+        <a href="#0" data-page="0">Trang chủ</a>
+        <a href="#1" data-page="1">Tìm phòng</a>
+        <a href="#4" data-page="4">Đặt phòng của tôi</a>
+      </nav>
+      <div class="actions" id="identity"></div>
+    </header>
     <div id="app"></div>
+    <template id="customer-search-form">
+      <form class="formgrid" data-action="search">
+        <label>Nhận phòng<input name="start" type="date" value="{{start}}" min="{{minStart}}" required></label>
+        <label>Trả phòng<input name="end" type="date" value="{{end}}" min="{{minEnd}}" required></label>
+        <label>Số khách<select name="guests">{{guestOptions}}</select></label>
+        <label>Loại phòng<select name="roomTypeId">
+          <option value="" {{allSelected}}>Tất cả</option>{{typeOptions}}
+        </select></label>
+        <button>Tìm phòng</button>
+      </form>
+    </template>
+    <template id="customer-filter-form">
+      <form data-action="filter">
+        <div class="formgrid">
+          <label>Giá tối đa<input name="maxPrice" type="number" value="{{maxPrice}}" min="0" required></label>
+          <label>Sắp xếp<select name="sort">
+            <option value="Giá tăng dần" {{ascending}}>Giá tăng dần</option>
+            <option value="Giá giảm dần" {{descending}}>Giá giảm dần</option>
+          </select></label>
+        </div>
+        <button>Áp dụng</button>
+      </form>
+    </template>
+    <template id="customer-room-card">
+      <article class="roomcard">
+        <div class="roomcard-media"><img src="{{photo}}" alt="Phòng {{number}}"></div>
+        <div class="info">
+          <span class="pill good">Phòng {{number}}</span>
+          <h3>{{name}}</h3>
+          <p class="muted">Tầng {{floor}} · Tối đa {{capacity}} khách</p>
+          <div class="room-footer">
+            <div><div class="price">{{price}}</div><span class="price-unit">mỗi đêm</span></div>
+            <button type="button" class="primary" data-click="room" data-id="{{id}}">Xem phòng</button>
+          </div>
+        </div>
+      </article>
+    </template>
+    <template id="customer-home">
+      <section class="hero">
+        <span class="hero-eyebrow">Aurora Hotel · Stay Your Way</span>
+        <h1>Kỳ nghỉ đáng nhớ bắt đầu từ đây</h1>
+        <p class="hero-sub">Chúng tôi ở đây để phục vụ bạn</p>
+      </section>
+      <div class="searchbox">{{search}}</div>
+      <div class="container">
+        <div class="sectionhead">
+          <div><h2>Phòng nghỉ nổi bật</h2><p class="muted">Lựa chọn cho kỳ nghỉ của bạn</p></div>
+          <button type="button" class="secondary" data-click="go" data-id="1">Xem tất cả</button>
+        </div>
+        <div class="grid">{{rooms}}</div>
+      </div>
+    </template>
+    <template id="customer-results">
+      <div class="container">
+        <section class="panel"><h2>Tìm phòng</h2>{{search}}</section>
+        <div class="results">
+          <aside><section class="panel"><h2>Bộ lọc</h2>{{filter}}</section></aside>
+          <section>
+            <div class="sectionhead"><h2>{{count}} phòng phù hợp</h2></div>
+            {{rooms}}
+          </section>
+        </div>
+      </div>
+    </template>
+    <template id="customer-room-detail">
+      <div class="container">
+        <button type="button" class="secondary" data-click="go" data-id="1">← Kết quả tìm kiếm</button>
+        <div class="spacer"></div>
+        <section class="panel">
+          <h2>{{name}}</h2>
+          <img class="detailphoto" src="{{photo}}" alt="Phòng {{number}}">
+          <div class="detail-summary">
+            <div>
+              <h3>Phòng {{number}} · Tầng {{floor}}</h3>
+              <p class="muted">{{description}} · {{amenities}}</p>
+              <p>Tối đa {{capacity}} khách</p>
+            </div>
+            <div class="actions">
+              <strong class="price">{{price}}</strong>
+              <button type="button" class="accent" data-click="go" data-id="3">Đặt phòng</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
+    <footer>Aurora Hotel · Dữ liệu từ hệ thống quản lý khách sạn</footer>
     <script type="module" src="../js/app.js"></script>
   </body>
 </html>

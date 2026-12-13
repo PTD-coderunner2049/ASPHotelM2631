@@ -11,7 +11,7 @@ import { handleSubmit } from "./handlers/form-actions.js";
 
 const role = document.body.dataset.role;
 const app = document.getElementById("app");
-const [roleName, pages] = roles[role];
+const [, pages] = roles[role];
 const ctx = {};
 let page = 0;
 let liveRefreshPending = false;
@@ -35,21 +35,8 @@ function canOpenRole() {
       : ["Manager", "Admin"].includes(current);
 }
 
-function nav(indices) {
-  return indices
-    .map(
-      (index) =>
-        `<a href="#${index}" class="${page === index ? "active" : ""}">${esc(pages[index])}</a>`,
-    )
-    .join("");
-}
-
 function render() {
   const session = getSession();
-  const isPublic = ["customer", "account"].includes(role);
-  const brand = isPublic
-    ? '<a class="brand" href="customer.html">aurora<span>hotel.</span></a>'
-    : '<span class="brand">aurora<span>hotel.</span></span>';
   const identity = session
     ? `<span>${esc(session.user.fullName)} (${esc(session.user.role)})</span>
        <button type="button" data-click="logout">Đăng xuất</button>`
@@ -59,26 +46,15 @@ function render() {
   const body = !canOpenRole()
     ? '<div class="container"><section class="panel"><h2>Cần đăng nhập đúng vai trò</h2><a class="btn-link" href="account.html#0">Đăng nhập</a></section></div>'
     : { customer, account, reception, housekeeping, admin }[role](page, ctx);
-
-  app.innerHTML = ["customer", "account"].includes(role)
-    ? `<header class="top">${brand}${role === "customer" ? `<nav class="nav">${nav([0, 1, 4])}</nav>` : ""}
-       ${identity ? `<div class="actions">${identity}</div>` : ""}</header>${body}
-       <footer>Aurora Hotel · Dữ liệu từ hệ thống quản lý khách sạn</footer>`
-    : `<div class="shell"><aside class="sidebar">${brand}<p class="sidebar-subtitle">Hotel Operations</p>
-       <nav>${nav(
-         pages
-           .map((_, index) => index)
-           .filter(
-             (index) =>
-               !(
-                 role === "admin" &&
-                 index === 4 &&
-                 session?.user?.role !== "Admin"
-               ),
-           ),
-       )}</nav></aside>
-       <main class="main"><header class="top"><div class="breadcrumb"><span>${esc(roleName)}</span>
-       <span>/</span><strong>${esc(pages[page])}</strong></div><div class="actions">${identity}</div></header>${body}</main></div>`;
+  document.getElementById("identity").innerHTML = identity;
+  document.getElementById("current-page")?.replaceChildren(document.createTextNode(pages[page]));
+  document.querySelectorAll("[data-page]").forEach((link) => {
+    link.classList.toggle("active", Number(link.dataset.page) === page);
+    if (role === "admin" && link.dataset.page === "4") {
+      link.hidden = session?.user?.role !== "Admin";
+    }
+  });
+  app.innerHTML = body;
 }
 
 function isLiveOperationsPage() {
@@ -191,7 +167,7 @@ const actionDependencies = {
   start,
 };
 
-app.addEventListener("click", (event) =>
+document.addEventListener("click", (event) =>
   handleClick(event, actionDependencies),
 );
 app.addEventListener("submit", (event) =>
