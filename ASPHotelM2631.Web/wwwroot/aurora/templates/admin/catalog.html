@@ -1,0 +1,13 @@
+<div class="container">
+  {{issued}}
+  <section class="panel">
+    <h2>Quản lý {{title}}</h2>
+    <form data-action="crud">
+      <div class="formgrid">{{fields}}<input type="hidden" name="collection" value="{{collection}}"></div>
+      <button>{{saveLabel}}</button>
+    </form>
+    {{cancelButton}}
+    <div class="spacer"></div>
+    {{table}}
+  </section>
+</div>

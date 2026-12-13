@@ -1,0 +1,20 @@
+<div class="container">
+  <section class="panel">
+    <h2>Đặt phòng tại quầy</h2>
+    <form data-action="walkin">
+      <div class="formgrid">
+        <label>Tên khách hàng<input name="guestName" type="text" placeholder="Nguyễn Văn A" required></label>
+        <label>CCCD<input name="guestCccd" type="text" pattern="[0-9]{9,12}" maxlength="12" placeholder="Nhập số CCCD" required></label>
+        <label>Số điện thoại<input name="guestPhone" type="tel" placeholder="0901234567" required></label>
+        <label>Phòng<select name="roomId">{{roomOptions}}</select></label>
+        <label>Nhận phòng<input name="start" type="date" value="{{start}}" required></label>
+        <label>Trả phòng<input name="end" type="date" value="{{end}}" required></label>
+        <label>Số khách<select name="guestCount">
+          <option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+        </select></label>
+      </div>
+      <button>Tạo booking</button>
+    </form>
+  </section>
+</div>

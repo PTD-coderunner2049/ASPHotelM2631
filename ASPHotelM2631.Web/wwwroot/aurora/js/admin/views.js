@@ -1,6 +1,7 @@
 import { getSession } from "../core/api.js";
 import { db, esc, money } from "../core/store.js";
-import { field, select, panel, form, table, pill, btn } from "../core/ui.js";
+import { panel, table, pill } from "../core/ui.js";
+import { renderTemplate } from "../core/templates.js";
 import { wrap, dashboard, incidentPanel } from "../staff/shared.js";
 
 const roleOptions = [
@@ -12,51 +13,38 @@ const roleOptions = [
 
 function adminForm(key, record) {
   if (key === "types")
-    return (
-      field("name", "Tên loại phòng", "text", record?.name) +
-      field("description", "Mô tả", "text", record?.description, "", false) +
-      field(
-        "amenities",
-        "Tiện nghi, cách nhau bằng dấu phẩy",
-        "text",
-        record?.amenities,
-      ) +
-      field(
-        "capacity",
-        "Sức chứa",
-        "number",
-        record?.capacity || 2,
-        'min="1"',
-      ) +
-      field("price", "Giá / đêm", "number", record?.price || 0, 'min="0"') +
-      field("img", "URL ảnh", "url", record?.img || "", "", false)
-    );
+    return renderTemplate("admin-form-types", {
+      name: esc(record?.name),
+      description: esc(record?.description),
+      amenities: esc(record?.amenities),
+      capacity: esc(record?.capacity || 2),
+      price: esc(record?.price || 0),
+      img: esc(record?.img || ""),
+    });
   if (key === "rooms")
-    return (
-      field("number", "Số phòng", "text", record?.number) +
-      field("floor", "Tầng", "number", record?.floor || 1, 'min="0"') +
-      select(
-        "roomTypeId",
-        "Loại phòng",
-        db.types.map((type) => ({
-          value: type.id,
-          label: type.name,
-        })),
-        record?.roomTypeId,
-      )
-    );
+    return renderTemplate("admin-form-rooms", {
+      number: esc(record?.number),
+      floor: esc(record?.floor || 1),
+      roomTypeOptions: db.types.map((type) =>
+        `<option value="${esc(type.id)}" ${String(type.id) === String(record?.roomTypeId) ? "selected" : ""}>${esc(type.name)}</option>`,
+      ).join(""),
+    });
   if (key === "services")
-    return (
-      field("name", "Tên dịch vụ", "text", record?.name) +
-      field("description", "Mô tả", "text", record?.description, "", false) +
-      field("price", "Đơn giá", "number", record?.price || 0, 'min="0"')
-    );
-  return (
-    field("name", "Họ tên", "text", record?.name) +
-    field("email", "Email", "email", record?.email, record ? "readonly" : "") +
-    field("phone", "Số điện thoại", "tel", record?.phone, "", false) +
-    select("role", "Vai trò", roleOptions, record?.role)
-  );
+    return renderTemplate("admin-form-services", {
+      name: esc(record?.name),
+      description: esc(record?.description),
+      price: esc(record?.price || 0),
+    });
+  return renderTemplate("admin-form-employees", {
+    name: esc(record?.name),
+    email: esc(record?.email),
+    phone: esc(record?.phone),
+    emailReadonly: record ? "readonly" : "",
+    selectedLeTan: record?.role === "LeTan" ? "selected" : "",
+    selectedBuongPhong: record?.role === "BuongPhong" ? "selected" : "",
+    selectedKeToan: record?.role === "KeToan" ? "selected" : "",
+    selectedManager: record?.role === "Manager" ? "selected" : "",
+  });
 }
 
 export function admin(page, ctx) {
@@ -96,32 +84,28 @@ export function admin(page, ctx) {
             ];
     return [
       ...values,
-      `<div class="actions">${btn("Sửa", "edit", item.id)}
-      ${key === "employees" ? btn("Đặt lại mật khẩu", "resetStaffPassword", item.id) : ""}
-      ${btn("Xóa", "delete", `${key}:${item.id}`, "danger")}</div>`,
+      renderTemplate("admin-item-actions", {
+        id: esc(item.id),
+        resetButton: key === "employees"
+          ? renderTemplate("admin-reset-button", { id: esc(item.id) })
+          : "",
+        deleteId: esc(`${key}:${item.id}`),
+      }),
     ];
   });
 
-  return wrap(
-    (key === "employees" && ctx.issuedStaff
-      ? panel(
-          "Tài khoản vừa cấp",
-          `<p>Email: <strong>${esc(ctx.issuedStaff.staff.email)}</strong></p>
-          <p>Mật khẩu tạm: <code class="issued-password">${esc(ctx.issuedStaff.temporaryPassword)}</code></p>
-          <p class="muted">Hãy lưu mật khẩu để bàn giao cho nhân viên. Mật khẩu chỉ hiển thị lần này.</p>
-          ${btn("Đóng thông tin", "dismissStaffPassword")}`,
-        )
-      : "") +
-    panel(
-      `Quản lý ${title.toLowerCase()}`,
-      form(
-        adminForm(key, record) +
-          `<input type="hidden" name="collection" value="${key}">`,
-        "crud",
-        record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới",
-      ) +
-        (record ? btn("Hủy chỉnh sửa", "cancelEdit") : "") +
-        `<div class="spacer"></div>${table([...columns, "Thao tác"], rows)}`,
-    ),
-  );
+  return renderTemplate("admin-catalog", {
+    issued: key === "employees" && ctx.issuedStaff
+      ? renderTemplate("admin-issued-staff", {
+          email: esc(ctx.issuedStaff.staff.email),
+          password: esc(ctx.issuedStaff.temporaryPassword),
+        })
+      : "",
+    title: esc(title.toLowerCase()),
+    fields: adminForm(key, record),
+    collection: esc(key),
+    saveLabel: record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới",
+    cancelButton: record ? renderTemplate("admin-cancel-edit") : "",
+    table: table([...columns, "Thao tác"], rows),
+  });
 }

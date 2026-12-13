@@ -1,0 +1,15 @@
+<div class="invoice-summary">
+  <h3>Hóa đơn · {{code}}</h3>
+  <p>Khách: {{guest}} · Booking: {{bookingStatus}}</p>
+  <div class="accounting-totals">
+    <div><small>Tiền phòng</small><strong>{{roomAmount}}</strong></div>
+    <div><small>Dịch vụ</small><strong>{{serviceAmount}}</strong></div>
+    <div><small>Tổng hóa đơn</small><strong>{{totalAmount}}</strong></div>
+    <div><small>Đã thu</small><strong>{{paidAmount}}</strong></div>
+    <div><small>Còn phải thu</small><strong>{{balance}}</strong></div>
+  </div>
+  <h3>Dịch vụ sử dụng</h3>{{services}}
+  <h3>Thanh toán</h3>{{payments}}
+</div>
+<div class="accounting-actions">{{invoiceAction}}</div>
+{{adjustForm}}{{serviceForm}}{{paymentForm}}
