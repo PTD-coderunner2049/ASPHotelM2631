@@ -16,6 +16,7 @@ public sealed class GuestService(IGuestStore guests)
 
     public async Task<GuestDetails> CreateAsync(GuestInput input, CancellationToken cancellationToken)
     {
+        // Hồ sơ khách tại quầy được tạo trước, rồi GuestId được chọn khi lập booking.
         var guest = new Guest();
         SetContact(guest, input);
         guests.Add(guest);
@@ -40,6 +41,7 @@ public sealed class GuestService(IGuestStore guests)
 
     private static void SetContact(Guest guest, GuestInput input)
     {
+        // Dùng chung kiểm tra dữ liệu liên hệ cho cả tạo mới và cập nhật hồ sơ.
         var name = input.FullName?.Trim();
         var phone = input.Phone?.Trim();
         var email = input.Email?.Trim();

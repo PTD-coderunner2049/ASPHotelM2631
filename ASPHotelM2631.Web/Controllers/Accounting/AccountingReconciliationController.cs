@@ -17,6 +17,7 @@ public sealed class AccountingReconciliationController(AppDbContext db, IConfigu
     [HttpGet("reconciliation")]
     public async Task<IActionResult> Reconciliation()
     {
+        // Đối soát tối đa 100 giao dịch thẻ gần nhất với dữ liệu Stripe.
         var payments = await db.Payments.AsNoTracking()
             .Where(item => item.Method == "Card")
             .OrderByDescending(item => item.CreatedAt)
@@ -40,6 +41,7 @@ public sealed class AccountingReconciliationController(AppDbContext db, IConfigu
             {
                 try
                 {
+                    // So cả trạng thái và số tiền Stripe đã nhận với bản ghi nội bộ.
                     var intent = await stripe.GetAsync(item.GatewayRef);
                     result = intent.Status == "succeeded" && item.Status == "Succeeded"
                         && intent.AmountReceived == (long)item.Amount
