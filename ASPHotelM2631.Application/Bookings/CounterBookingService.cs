@@ -53,8 +53,11 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
             await EnsureBookableAsync(room, stay, input.GuestCount, null, token);
             var reservation = new Booking
             {
-                Guest = guest, GuestId = guest.GuestId, Status = BookingStatus.Pending,
-                CreatedAt = clock.GetUtcNow().UtcDateTime, CounterCreatedByUserId = userId
+                Guest = guest,
+                GuestId = guest.GuestId,
+                Status = BookingStatus.Pending,
+                CreatedAt = clock.GetUtcNow().UtcDateTime,
+                CounterCreatedByUserId = userId
             };
             await SetStayAsync(reservation, room, stay, input.GuestCount, source, token);
             bookings.Add(reservation);
@@ -145,8 +148,14 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
         var now = clock.GetUtcNow().UtcDateTime;
         return new Payment
         {
-            BookingId = booking.Id, Amount = amount, Type = type, Status = status, Method = "Cash",
-            TxnRef = booking.Code + "-FR3-" + suffix, CreatedAt = now, PaidAt = status == "Succeeded" ? now : null
+            BookingId = booking.Id,
+            Amount = amount,
+            Type = type,
+            Status = status,
+            Method = "Cash",
+            TxnRef = booking.Code + "-FR3-" + suffix,
+            CreatedAt = now,
+            PaidAt = status == "Succeeded" ? now : null
         };
     }
 
