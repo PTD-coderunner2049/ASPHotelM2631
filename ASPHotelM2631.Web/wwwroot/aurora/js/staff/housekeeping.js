@@ -18,9 +18,15 @@ function roomTile(room) {
     name: esc(room.name),
     floor: esc(room.floor),
     id: esc(room.id),
-    cleanButton: ["Cần dọn", "Đang dọn"].includes(room.status)
-      ? renderTemplate("housekeeping-clean-button", { id: esc(room.id) })
-      : "",
+    cleanButton: room.status === "Cần dọn"
+      ? renderTemplate("housekeeping-clean-button", {
+          id: esc(room.id), action: "startCleaning", label: "Đang dọn",
+        })
+      : room.status === "Đang dọn"
+        ? renderTemplate("housekeeping-clean-button", {
+            id: esc(room.id), action: "clean", label: "Đã dọn",
+          })
+        : "",
   });
 }
 

@@ -81,22 +81,28 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
 
     public async Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target)
     {
-        // Má»™t cÃ¢u UPDATE cÃ³ Ä‘iá»u kiá»‡n: khÃ´ng ghi Ä‘Ã¨ phÃ²ng Ä‘ang cÃ³ khÃ¡ch hoáº·c Ä‘ang báº£o trÃ¬
+        // Chỉ chuyển Cần dọn -> Đang dọn -> Sạch; không đổi phòng có khách hoặc bảo trì.
         var rooms = db.Rooms
             .Where(room => room.Id == roomId && room.IsActive
                 && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance);
-        var changed = target == RoomStatus.Available
-            ? await rooms.ExecuteUpdateAsync(update => update
-                .SetProperty(room => room.Status, target)
-                // Đã dọn xong hôm nay: worker không đánh dấu Dirty lại cùng ngày.
-                .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today()))
-            : await rooms.ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, target));
+        var changed = target switch
+        {
+            RoomStatus.Cleaning => await rooms.Where(room => room.Status == RoomStatus.Dirty)
+                .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Cleaning)),
+            RoomStatus.Available => await rooms.Where(room => room.Status == RoomStatus.Cleaning)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(room => room.Status, RoomStatus.Available)
+                    .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today())),
+            _ => await rooms.Where(room => room.Status == RoomStatus.Available
+                    || room.Status == RoomStatus.Cleaning)
+                .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Dirty))
+        };
 
         var room = await db.Rooms.AsNoTracking().FirstOrDefaultAsync(room => room.Id == roomId && room.IsActive);
         if (room is null) return OpResult<RoomStatusDto>.NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
         return changed > 0
             ? OpResult<RoomStatusDto>.Ok(Map(room))
-            : OpResult<RoomStatusDto>.Conflict("PhÃ²ng Ä‘ang cÃ³ khÃ¡ch hoáº·c Ä‘ang báº£o trÃ¬.");
+            : OpResult<RoomStatusDto>.Conflict("Trạng thái phòng không phù hợp để cập nhật.");
     }
 
     // ---------- F56: sá»± cá»‘ phÃ²ng ----------

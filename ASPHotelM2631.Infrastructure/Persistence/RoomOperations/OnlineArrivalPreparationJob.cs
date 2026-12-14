@@ -15,11 +15,27 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
         CancellationToken cancellationToken = default)
     {
         var localNow = nowUtc.ToOffset(LocalOffset);
+        var today = DateOnly.FromDateTime(localNow.DateTime);
+        var vacantSince = today.AddDays(-3);
+
+        // Phòng Available chưa có mốc dọn (dữ liệu cũ/mới seed) bắt đầu đếm từ hôm nay.
+        await db.Rooms
+            .Where(room => room.IsActive && room.Status == RoomStatus.Available
+                && room.PreparationMarkedForDate == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(room => room.PreparationMarkedForDate, today),
+                cancellationToken);
+
+        // Sau 3 ngày trống kể từ lần dọn gần nhất, đưa phòng vào danh sách cần dọn.
+        var vacantDue = await db.Rooms
+            .Where(room => room.IsActive && room.Status == RoomStatus.Available
+                && room.PreparationMarkedForDate <= vacantSince)
+            .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Dirty),
+                cancellationToken);
+
         // Chỉ bắt đầu từ giờ nhận phòng trừ leadTime (mặc định 2 giờ, theo UTC+7).
         if (localNow.TimeOfDay < checkInTime.ToTimeSpan() - leadTime)
-            return 0;
+            return vacantDue;
 
-        var today = DateOnly.FromDateTime(localNow.DateTime);
         // Chỉ booking Online đã Confirmed đến hôm nay; booking tại quầy do lễ tân chọn phòng.
         var roomTypeIds = await db.Bookings
             .Where(booking => booking.Source == "Online"
@@ -120,6 +136,6 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
             await transaction.CommitAsync(cancellationToken);
         }
 
-        return prepared;
+        return vacantDue + prepared;
     }
 }

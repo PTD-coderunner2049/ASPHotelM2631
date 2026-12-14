@@ -15,6 +15,10 @@ export function markRoomClean(id, dependencies) {
   return updateRoomStatus(id, "Available", dependencies);
 }
 
+export function startRoomCleaning(id, dependencies) {
+  return updateRoomStatus(id, "Cleaning", dependencies);
+}
+
 export function openIssueModal(id, dependencies) {
   dependencies.ctx.issueRoomId = id;
   dependencies.render();

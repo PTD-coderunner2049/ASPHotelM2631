@@ -28,7 +28,7 @@ public sealed class RoomPreparationWorker(
                 var count = await job.RunAsync(
                     DateTimeOffset.UtcNow, checkInTime, leadTime, stoppingToken);
                 if (count > 0)
-                    logger.LogInformation("Assigned {Count} online arrivals for room preparation.", count);
+                    logger.LogInformation("Processed {Count} room preparation updates.", count);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

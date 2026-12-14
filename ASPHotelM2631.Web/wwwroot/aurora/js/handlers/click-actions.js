@@ -16,6 +16,7 @@ const actions = {
   logout: accountActions.logout,
   resendOtp: accountActions.resendOtp,
   clean: operationsActions.markRoomClean,
+  startCleaning: operationsActions.startRoomCleaning,
   openIssueModal: operationsActions.openIssueModal,
   closeIssueModal: operationsActions.closeIssueModal,
   resolve: operationsActions.resolveIncident,
