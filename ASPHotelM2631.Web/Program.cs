@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using ASPHotelM2631.Application.Bookings;
+using ASPHotelM2631.Application.RoomServices;
+using ASPHotelM2631.Infrastructure.Persistence.RoomServices;
 using ASPHotelM2631.Application.Authentication;
 using ASPHotelM2631.Application.Rooms;
 using ASPHotelM2631.Application.Payments;
@@ -169,6 +171,8 @@ public class Program
         builder.Services.AddScoped<GuestService>();
         builder.Services.AddScoped<CounterBookingService>();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddScoped<IRoomServiceStore, RoomServiceStore>();
+        builder.Services.AddScoped<RoomServiceService>();
 
         // Payment services
         builder.Services.AddScoped<IPaymentStore, PaymentStore>();
