@@ -20,7 +20,7 @@ function roomTile(room) {
     id: esc(room.id),
     cleanButton: room.status === "Cần dọn"
       ? renderTemplate("housekeeping-clean-button", {
-          id: esc(room.id), action: "startCleaning", label: "Đang dọn",
+          id: esc(room.id), action: "startCleaning", label: "Bắt đầu dọn",
         })
       : room.status === "Đang dọn"
         ? renderTemplate("housekeeping-clean-button", {
