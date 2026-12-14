@@ -31,6 +31,7 @@ public sealed class AccountingServicesController(AppDbContext db) : AccountingCo
         var usage = new ServiceUsage
         {
             BookingId = booking.Id,
+            RoomId = booking.RoomId,
             ServiceId = service.ServiceId,
             Quantity = request.Quantity,
             UnitPrice = service.UnitPrice

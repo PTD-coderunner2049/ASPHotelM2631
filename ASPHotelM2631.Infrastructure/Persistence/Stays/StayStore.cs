@@ -3,6 +3,7 @@ using ASPHotelM2631.Application.Common;
 using ASPHotelM2631.Application.Rooms;
 using ASPHotelM2631.Application.Stays;
 using ASPHotelM2631.Domain.Entities;
+using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using Microsoft.EntityFrameworkCore;
 
 namespace ASPHotelM2631.Infrastructure.Persistence.Stays;
@@ -216,9 +217,9 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     /// <param name="change">Trả về thông báo lỗi, hoặc null nếu thay đổi hợp lệ.</param>
     private async Task<OpResult<StayDto>> ModifyAsync(string code, Func<Booking, Task<string?>> change)
     {
-        var typeId = await db.Bookings.Where(booking => booking.Code == code)
-            .Select(booking => (int?)booking.RoomTypeId).FirstOrDefaultAsync();
-        if (typeId is null) return NotFound();
+        var target = await db.Bookings.Where(booking => booking.Code == code)
+            .Select(booking => new { booking.Id, booking.RoomTypeId }).FirstOrDefaultAsync();
+        if (target is null) return NotFound();
 
         try
         {
@@ -226,14 +227,12 @@ public sealed class StayStore(AppDbContext db) : IStayStore
 
             // Khóa loại phòng (giống BookingStore) để hai lễ tân không gán trùng một phòng
             await db.Database.SqlQuery<int>(
-                    $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {typeId}")
+                    $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {target.RoomTypeId}")
                 .ToListAsync();
 
-            await db.Database.SqlQuery<int>(
-                    $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE Code = {code}")
-                .SingleAsync();
+            await db.LockBookingForUpdateAsync(target.Id);
 
-            var booking = await db.Bookings.Include(booking => booking.RoomType).SingleAsync(booking => booking.Code == code);
+            var booking = await db.Bookings.Include(booking => booking.RoomType).SingleAsync(booking => booking.Id == target.Id);
             var error = await change(booking);
             if (error is not null) return OpResult<StayDto>.Conflict(error);
 

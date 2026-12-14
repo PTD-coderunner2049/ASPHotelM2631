@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using ASPHotelM2631.Domain.Entities;
 using ASPHotelM2631.Infrastructure.Persistence;
+using ASPHotelM2631.Infrastructure.Persistence.Bookings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,10 +15,7 @@ public abstract class AccountingControllerBase(AppDbContext context) : Controlle
     protected Task<Booking?> FindBookingAsync(string code) =>
         db.Bookings.FirstOrDefaultAsync(item => item.Code == code.Trim().ToUpper());
 
-    protected async Task LockBookingAsync(int bookingId) =>
-        await db.Database.SqlQuery<int>(
-            $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE BookingId = {bookingId}")
-            .SingleAsync();
+    protected Task LockBookingAsync(int bookingId) => db.LockBookingForUpdateAsync(bookingId);
 
     protected async Task<decimal> ServiceTotalAsync(int bookingId) =>
         await db.ServiceUsages.Where(item => item.BookingId == bookingId && !item.IsVoided)
