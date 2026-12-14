@@ -12,13 +12,17 @@ export const roomOptions = (exclude) =>
       label: `${room.number} · ${room.name}`,
     }));
 
-export function incidentPanel() {
+export function incidentPanel(readOnly = false) {
   const rows = db.issues.map((issue) => renderTemplate("staff-incident-row", {
     id: esc(issue.id),
     room: esc(issue.room),
+    createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
+    blocksRoom: issue.blocksRoom ? "Có" : "Không",
     description: esc(issue.description),
+    resolution: issue.resolution
+      ? `<div class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</div>` : "",
     status: pill(issue.status),
-    action: issue.status === "Mở"
+    action: !readOnly && issue.status === "Mở"
       ? renderTemplate("staff-incident-action", { id: esc(issue.id) })
       : "—",
   })).join("");

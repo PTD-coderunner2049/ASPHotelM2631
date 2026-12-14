@@ -124,6 +124,14 @@ async function loadWalkinAvailability() {
 }
 
 app.addEventListener("change", (event) => {
+  if (event.target.matches('form[data-action="issue"] select[name="category"]')) {
+    const customField = event.target.form.querySelector(".incident-other");
+    const customDescription = customField.querySelector("textarea");
+    const showCustom = event.target.value === "Khác";
+    customField.hidden = !showCustom;
+    customDescription.required = showCustom;
+    if (!showCustom) customDescription.value = "";
+  }
   if (
     event.target.closest('form[data-action="walkin"]') &&
     ["start", "end"].includes(event.target.name)

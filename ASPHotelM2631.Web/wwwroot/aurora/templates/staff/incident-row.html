@@ -1,1 +1,11 @@
-<tr><td>{{id}}</td><td>{{room}}</td><td>{{description}}</td><td>{{status}}</td><td>{{action}}</td></tr>
+<tr>
+  <td>#{{id}}</td>
+  <td>{{room}}</td>
+  <td>
+    <div class="incident-meta">Gửi lúc {{createdAt}} · Khóa phòng: {{blocksRoom}}</div>
+    <p class="incident-description">{{description}}</p>
+    {{resolution}}
+  </td>
+  <td>{{status}}</td>
+  <td>{{action}}</td>
+</tr>

@@ -23,8 +23,8 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
     public Task<OpResult<IncidentDto>> ReportAsync(int roomId, ReportIncidentRequest request, string userId)
     {
         // BlocksRoom quyết định sự cố có đưa phòng sang Maintenance hay không.
-        var text = request.Description?.Trim() ?? "";
-        return text.Length is 0 or > 500
+        var text = request.Description ?? "";
+        return string.IsNullOrWhiteSpace(text) || text.Length > 500
             ? Invalid("Mô tả sự cố phải từ 1 đến 500 ký tự.")
             : store.ReportAsync(roomId, text, request.BlocksRoom, userId, DateTime.UtcNow);
     }

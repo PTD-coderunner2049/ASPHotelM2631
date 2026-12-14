@@ -22,13 +22,16 @@ export function startRoomCleaning(id, dependencies) {
   return updateRoomStatus(id, "Cleaning", dependencies);
 }
 
-export function openIssueModal(id, dependencies) {
+export async function openIssueModal(id, dependencies) {
+  // Lấy phiếu mới nhất để biết phòng đã có yêu cầu đang mở hay chưa.
+  await dependencies.reload();
   dependencies.ctx.issueRoomId = id;
   dependencies.render();
 }
 
 export function closeIssueModal(id, dependencies) {
   delete dependencies.ctx.issueRoomId;
+  delete dependencies.ctx.lastReportedIncidentId;
   dependencies.render();
 }
 

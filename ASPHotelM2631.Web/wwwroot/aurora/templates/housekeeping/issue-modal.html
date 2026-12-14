@@ -4,11 +4,24 @@
       <h2 id="issue-title">Báo cáo sự cố · phòng {{number}}</h2>
       <button type="button" class="secondary" data-click="closeIssueModal" data-id="">Đóng</button>
     </div>
-    <p class="muted">Báo cáo sẽ được gửi đến lễ tân và quản trị.</p>
-    <form data-action="issue">
+    <p class="muted">Phiếu được lưu trong hệ thống để lễ tân và quản lý theo dõi, xử lý.</p>
+    {{receipt}}
+    {{reports}}
+    {{lockNotice}}
+    <form data-action="issue" {{formHidden}}>
       <div class="formgrid">
         <input type="hidden" name="roomId" value="{{id}}">
-        <label>Mô tả sự cố<textarea name="description" rows="4" maxlength="500" required></textarea></label>
+        <label>Loại sự cố<select name="category" required>
+          <option value="">Chọn loại sự cố</option>
+          <option value="Điều hòa hỏng">Điều hòa hỏng</option>
+          <option value="Rò rỉ nước">Rò rỉ nước</option>
+          <option value="Điện hoặc đèn hỏng">Điện hoặc đèn hỏng</option>
+          <option value="Khóa cửa hỏng">Khóa cửa hỏng</option>
+          <option value="Thiết bị vệ sinh hỏng">Thiết bị vệ sinh hỏng</option>
+          <option value="Nội thất hỏng">Nội thất hỏng</option>
+          <option value="Khác">Khác (tự mô tả)</option>
+        </select></label>
+        <label class="incident-other" hidden>Mô tả sự cố khác<textarea name="description" rows="4" maxlength="500"></textarea></label>
         <label>Cần khóa phòng để xử lý?<select name="blocksRoom">
           <option value="false">Không</option><option value="true">Có</option>
         </select></label>

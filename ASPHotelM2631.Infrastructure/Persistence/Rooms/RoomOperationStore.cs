@@ -1,3 +1,4 @@
+using System.Data;
 using System.Linq.Expressions;
 using ASPHotelM2631.Application.Common;
 using ASPHotelM2631.Application.Rooms;
@@ -115,8 +116,22 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
     public async Task<OpResult<IncidentDto>> ReportAsync(
         int roomId, string description, bool blocksRoom, string userId, DateTime now)
     {
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted) : null;
+
+        // Khóa theo phòng để hai nhân viên không tạo hai phiếu mở cùng lúc.
+        if (db.Database.IsSqlServer())
+            await db.Database.SqlQuery<int>(
+                    $"SELECT RoomId AS Value FROM Rooms WITH (UPDLOCK, ROWLOCK) WHERE RoomId = {roomId}")
+                .ToListAsync();
+
         var room = await db.Rooms.FirstOrDefaultAsync(room => room.Id == roomId && room.IsActive);
         if (room is null) return OpResult<IncidentDto>.NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
+
+        if (await db.RoomIncidents.AnyAsync(incident =>
+                incident.RoomId == roomId && incident.ResolvedAt == null))
+            return OpResult<IncidentDto>.Conflict(
+                "Phòng đã có phiếu sự cố đang mở. Hãy xử lý phiếu đó trước khi báo cáo tiếp.");
 
         var incident = new RoomIncident
         {
@@ -130,6 +145,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         // Sự cố chặn phòng mới chuyển sang Maintenance; báo cáo thường chỉ được ghi nhận.
         if (blocksRoom) room.Status = RoomStatus.Maintenance;
         await db.SaveChangesAsync();
+        if (transaction is not null) await transaction.CommitAsync();
 
         return OpResult<IncidentDto>.Ok(await FindAsync(incident.Id));
     }
@@ -138,7 +154,6 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         await db.RoomIncidents.AsNoTracking()
             .Where(incident => !openOnly || incident.ResolvedAt == null)
             .OrderByDescending(incident => incident.CreatedAt)
-            .Take(100)
             .Select(ToDto)
             .ToListAsync();
 

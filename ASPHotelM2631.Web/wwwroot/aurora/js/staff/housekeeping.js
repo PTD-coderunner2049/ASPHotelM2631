@@ -1,7 +1,7 @@
 import { db, esc } from "../core/store.js";
 import { pill } from "../core/ui.js";
 import { renderTemplate } from "../core/templates.js";
-import { wrap, dashboard } from "./shared.js";
+import { wrap, dashboard, incidentPanel } from "./shared.js";
 
 const roomClasses = {
   "Sạch": "clean",
@@ -35,10 +35,29 @@ function roomTile(room) {
 function issueModal(ctx) {
   if (!ctx.issueRoomId) return "";
   const room = db.rooms.find((item) => item.id === ctx.issueRoomId);
-  return room ? renderTemplate("housekeeping-issue-modal", {
+  if (!room) return "";
+  const reports = db.issues.filter((issue) => String(issue.roomId) === room.id);
+  const openReport = reports.find((issue) => issue.status === "Mở");
+  const reportCards = reports.map((issue) => renderTemplate("housekeeping-issue-report", {
+    id: esc(issue.id),
+    createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
+    status: esc(issue.status),
+    description: esc(issue.description),
+    blocksRoom: issue.blocksRoom ? "Có" : "Không",
+    resolution: issue.resolution
+      ? `<p class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</p>` : "",
+  })).join("");
+  return renderTemplate("housekeeping-issue-modal", {
     number: esc(room.number),
     id: esc(room.id),
-  }) : "";
+    receipt: reports.some((issue) => issue.id === ctx.lastReportedIncidentId)
+      ? `<p class="incident-receipt">Phiếu #${esc(ctx.lastReportedIncidentId)} đã lưu và có trên màn hình lễ tân, quản lý.</p>` : "",
+    reports: reportCards
+      ? `<section class="incident-history"><h3>Phiếu báo cáo đã lưu</h3>${reportCards}</section>` : "",
+    lockNotice: openReport
+      ? `<p class="incident-receipt">Phòng đang có phiếu #${esc(openReport.id)} chờ xử lý. Sau khi lễ tân hoặc quản lý xử lý xong, bạn có thể gửi phiếu mới.</p>` : "",
+    formHidden: openReport ? "hidden" : "",
+  });
 }
 
 function roomGroup(status, template) {
@@ -65,6 +84,7 @@ export function housekeeping(page, ctx = {}) {
   }
   return renderTemplate(page === 1 ? "housekeeping-board-map" : "housekeeping-board-cleaning", {
     groups: groups.join(""),
+    reportArchive: incidentPanel(true),
     issueModal: issueModal(ctx),
   });
 }

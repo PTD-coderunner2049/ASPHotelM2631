@@ -360,12 +360,52 @@
 .modal-card {
   width: 100%;
   max-width: 560px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-xl);
   padding: 24px 26px;
   box-shadow: var(--shadow-lg);
   animation: modal-in 160ms ease-out;
+}
+
+.incident-meta {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.incident-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+.incident-resolution {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  color: var(--text-secondary);
+}
+
+.incident-history {
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 16px 0;
+}
+
+.incident-report {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+
+.incident-receipt {
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--accent-400);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
 }
 
 .modal-head {

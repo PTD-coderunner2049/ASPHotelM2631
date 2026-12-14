@@ -14,7 +14,7 @@ const files = {
   housekeeping: [
     "board-map", "board-cleaning", "group-dirty", "group-cleaning",
     "group-issue", "group-clean", "group-occupied", "room-tile", "issue-modal",
-    "clean-button",
+    "clean-button", "issue-report",
   ],
   admin: [
     "catalog", "issued-staff", "form-types", "form-rooms", "form-services",

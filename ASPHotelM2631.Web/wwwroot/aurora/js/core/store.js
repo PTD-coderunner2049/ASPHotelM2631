@@ -161,6 +161,10 @@ export async function refresh(role) {
     room: item.roomNumber,
     roomId: item.roomId,
     description: item.description,
+    blocksRoom: item.blocksRoom,
+    createdAt: item.createdAt,
+    resolvedAt: item.resolvedAt,
+    resolution: item.resolution,
     status: item.resolvedAt ? "Hoàn tất" : "Mở",
   }));
   if (role === "housekeeping") return;
