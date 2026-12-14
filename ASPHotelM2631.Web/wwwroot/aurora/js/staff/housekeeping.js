@@ -11,6 +11,8 @@ const roomClasses = {
 };
 
 function roomTile(room) {
+  // API trả trạng thái hiện tại; chỉ phòng "Cần dọn" mới có nút bắt đầu,
+  // còn phòng "Đang dọn" mới có nút hoàn tất.
   return renderTemplate("housekeeping-room-tile", {
     statusClass: roomClasses[room.status] || "dirty",
     number: esc(room.number),
@@ -40,6 +42,7 @@ function issueModal(ctx) {
 }
 
 function roomGroup(status, template) {
+  // Nhóm phòng theo trạng thái từ DB, nên sau khi reload phòng tự chuyển sang nhóm mới.
   const rooms = db.rooms.filter((room) => room.status === status);
   return renderTemplate(`housekeeping-group-${template}`, {
     count: rooms.length,

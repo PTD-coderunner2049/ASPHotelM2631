@@ -120,6 +120,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             invoice.Status = InvoiceStatus.Paid;
 
             // Sau khi khách rời đi, phòng cần dọn trước khi có thể đón khách tiếp.
+            // Chỉ khi toàn bộ tiền còn phải thu đã được kiểm tra và hóa đơn được cập nhật
+            // mới giải phóng phòng. Release chuyển phòng sang Dirty cho buồng phòng xử lý.
             if (booking.RoomId is { } roomId)
             {
                 var room = await db.Rooms.SingleAsync(room => room.Id == roomId);
@@ -195,6 +197,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     // Trả phòng: cần dọn. Phòng đang bảo trì thì giữ nguyên.
     private static void Release(Room room)
     {
+        // Check-out và đổi phòng dùng chung quy tắc: phòng vừa có khách rời đi phải dọn lại.
+        // Maintenance được giữ nguyên vì sự cố cần xử lý trước khi phòng quay về quy trình dọn.
         if (room.Status != RoomStatus.Maintenance) room.Status = RoomStatus.Dirty;
     }
 

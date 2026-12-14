@@ -34,6 +34,8 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
 
     [Authorize(Roles = Cleaners)]
     [HttpPut("housekeeping/rooms/{id:int}/status")]
+    // FE gửi Cleaning khi bấm "Bắt đầu dọn", Available khi bấm "Đã dọn";
+    // store kiểm tra trạng thái hiện tại trước khi ghi DB.
     public async Task<IActionResult> SetStatus(int id, UpdateRoomStatusRequest request) =>
         this.ToActionResult(await rooms.SetCleaningStatusAsync(id, request));
 

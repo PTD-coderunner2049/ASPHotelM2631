@@ -14,10 +14,14 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
         TimeSpan leadTime,
         CancellationToken cancellationToken = default)
     {
+        // Mọi mốc ngày của buồng phòng tính theo UTC+7 để không lệch ngày khi server chạy ở múi giờ khác.
         var localNow = nowUtc.ToOffset(LocalOffset);
         var today = DateOnly.FromDateTime(localNow.DateTime);
+        // Phòng Available có mốc chuẩn bị từ ngày này trở về trước đã trống ít nhất 3 ngày lịch.
         var vacantSince = today.AddDays(-3);
 
+        // Dữ liệu cũ có thể chưa có PreparationMarkedForDate. Gán mốc hôm nay một lần
+        // để không coi các phòng đó đã trống quá 3 ngày ngay khi worker chạy lần đầu.
         // Phòng Available chưa có mốc dọn (dữ liệu cũ/mới seed) bắt đầu đếm từ hôm nay.
         await db.Rooms
             .Where(room => room.IsActive && room.Status == RoomStatus.Available
@@ -26,6 +30,8 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                 cancellationToken);
 
         // Sau 3 ngày trống kể từ lần dọn gần nhất, đưa phòng vào danh sách cần dọn.
+        // Chỉ phòng đang hoạt động và thực sự Available mới bị chuyển sang Dirty.
+        // ExecuteUpdateAsync cập nhật trực tiếp trong DB, nên lần quét kế tiếp không đánh dấu lại.
         var vacantDue = await db.Rooms
             .Where(room => room.IsActive && room.Status == RoomStatus.Available
                 && room.PreparationMarkedForDate <= vacantSince)
@@ -33,10 +39,13 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                 cancellationToken);
 
         // Chỉ bắt đầu từ giờ nhận phòng trừ leadTime (mặc định 2 giờ, theo UTC+7).
+        // Quy tắc 3 ngày chạy cả buổi sáng; booking chờ tới leadTime trước check-in
+        // (mặc định 2 giờ, cấu hình trong appsettings).
         if (localNow.TimeOfDay < checkInTime.ToTimeSpan() - leadTime)
             return vacantDue;
 
         // Chỉ booking Online đã Confirmed đến hôm nay; booking tại quầy do lễ tân chọn phòng.
+        // Chỉ booking online cần hệ thống tự chọn phòng. Booking tại quầy do lễ tân gán phòng.
         var roomTypeIds = await db.Bookings
             .Where(booking => booking.Source == "Online"
                 && booking.Status == BookingStatus.Confirmed
@@ -53,6 +62,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
 
             // Match the lock used when booking and checking in, so a room cannot
             // be assigned to two guests at the same time.
+            // Khóa loại phòng trước khi gán RoomId để hai lượt đặt không chọn trùng phòng.
             await db.Database.SqlQuery<int>(
                     $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {roomTypeId}")
                 .ToListAsync(cancellationToken);
@@ -88,6 +98,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                         .Select(other => other.RoomId!.Value)
                         .ToListAsync(cancellationToken);
 
+                    // Loại các phòng đang có khách, bảo trì hoặc đã bị booking khác chiếm cùng kỳ.
                     var candidates = await db.Rooms.AsNoTracking()
                         .Where(candidate => candidate.IsActive
                             && candidate.RoomTypeId == booking.RoomTypeId
@@ -104,6 +115,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                         .FirstOrDefault();
                     if (room is null) continue;
 
+                    // Booking online chỉ có RoomTypeId lúc đặt; tới gần check-in mới lưu RoomId.
                     booking.RoomId = room.Id;
                     await db.SaveChangesAsync(cancellationToken);
                 }
@@ -112,6 +124,8 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                     continue;
 
                 // Phòng đã được dọn/sẵn sàng hôm nay không bị đánh dấu Dirty lần nữa.
+                // Phòng Available chưa được chuẩn bị hôm nay chuyển thành Dirty để hiện ở "Cần dọn".
+                // PreparationMarkedForDate cũng ngăn worker đưa cùng phòng vào danh sách lặp lại trong ngày.
                 var marked = await db.Rooms
                     .Where(candidate => candidate.Id == room.Id
                         && candidate.PreparationMarkedForDate != today
@@ -120,6 +134,7 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                         .SetProperty(candidate => candidate.Status, RoomStatus.Dirty)
                         .SetProperty(candidate => candidate.PreparationMarkedForDate, today),
                         cancellationToken);
+                // Phòng đã Dirty/Cleaning chỉ cần ghi nhận đã xét hôm nay, không đổi trạng thái.
                 if (marked == 0)
                     marked = await db.Rooms
                         .Where(candidate => candidate.Id == room.Id

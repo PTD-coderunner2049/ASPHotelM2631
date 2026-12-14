@@ -72,6 +72,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
     // ---------- F55: buá»“ng phÃ²ng ----------
     public async Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync()
     {
+        // API danh sách dọn chỉ trả phòng Dirty và Cleaning; phòng Available chưa tới hạn không xuất hiện.
         var rooms = await db.Rooms.AsNoTracking()
             .Where(room => room.IsActive && (room.Status == RoomStatus.Dirty || room.Status == RoomStatus.Cleaning))
             .OrderBy(room => room.Floor).ThenBy(room => room.RoomNumber)
@@ -85,14 +86,19 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         var rooms = db.Rooms
             .Where(room => room.Id == roomId && room.IsActive
                 && room.Status != RoomStatus.Occupied && room.Status != RoomStatus.Maintenance);
+        // Mỗi nhánh UPDATE kiểm tra trạng thái hiện tại ngay trong SQL để hai nhân viên
+        // bấm cùng lúc không thể bỏ qua bước "Đang dọn" hoặc ghi đè trạng thái mới.
         var changed = target switch
         {
+            // Buồng phòng vào phòng: Dirty -> Cleaning. Lúc này nút FE đổi thành "Đã dọn".
             RoomStatus.Cleaning => await rooms.Where(room => room.Status == RoomStatus.Dirty)
                 .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Cleaning)),
+            // Buồng phòng ra khỏi phòng: Cleaning -> Available và bắt đầu lại mốc 3 ngày.
             RoomStatus.Available => await rooms.Where(room => room.Status == RoomStatus.Cleaning)
                 .ExecuteUpdateAsync(update => update
                     .SetProperty(room => room.Status, RoomStatus.Available)
                     .SetProperty(room => room.PreparationMarkedForDate, StayRules.Today())),
+            // Yêu cầu đánh dấu Dirty thủ công chỉ áp dụng cho phòng trống/đang dọn.
             _ => await rooms.Where(room => room.Status == RoomStatus.Available
                     || room.Status == RoomStatus.Cleaning)
                 .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Dirty))

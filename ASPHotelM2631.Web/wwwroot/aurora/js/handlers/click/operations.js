@@ -2,6 +2,7 @@ import { api } from "../../core/api.js";
 import { toast } from "../../core/ui.js";
 
 async function updateRoomStatus(id, status, dependencies) {
+  // Cả hai nút dùng một API; backend mới quyết định chuyển trạng thái có hợp lệ không.
   await api(`/api/housekeeping/rooms/${id}/status`, {
     method: "PUT",
     auth: true,
@@ -12,10 +13,12 @@ async function updateRoomStatus(id, status, dependencies) {
 }
 
 export function markRoomClean(id, dependencies) {
+  // Nút "Đã dọn": Cleaning -> Available, đồng thời đặt lại mốc tính 3 ngày.
   return updateRoomStatus(id, "Available", dependencies);
 }
 
 export function startRoomCleaning(id, dependencies) {
+  // Nút "Bắt đầu dọn": Dirty -> Cleaning.
   return updateRoomStatus(id, "Cleaning", dependencies);
 }
 
