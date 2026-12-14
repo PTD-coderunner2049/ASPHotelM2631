@@ -6,17 +6,17 @@
 Module xác thực: đăng ký (`POST /api/users`), đăng nhập (`POST /api/sessions`), phiên hiện tại (`GET/DELETE /api/sessions/current`),
 phân quyền theo 6 vai trò (`/api/customer|reception|housekeeping|accounting|manager|admin`), JWT, HTTPS.
 FR5: tra cứu đặt phòng, cập nhật thông tin khách, nhận/trả phòng, bảng tình trạng phòng, buồng phòng, xử lý sự cố, gia hạn và đổi phòng.
-Giao diện hiện chỉ có Home/Privacy (template MVC); sẽ mở rộng khi có màn hình đăng nhập/đặt phòng.
+Giao diện Aurora có kiểm thử Selenium cho đăng nhập, đăng xuất, tìm phòng, lễ tân, buồng phòng, quản trị và kế toán.
 
 Nhánh `feature/stripe-payments` có thêm kiểm thử OTP, tìm và xem phòng, đặt/hủy phòng, phân quyền theo chủ booking và quy trình thanh toán. Bảng Excel nằm ở [tests/ApiTestCases.xlsx](../../tests/ApiTestCases.xlsx). Mã case trong Excel khớp với ID của xUnit và báo cáo.
 
 ## 2. Các tầng test (mỗi tầng một suite)
 | Suite | Project | Kiểm tra gì | Cần gì để chạy | Chạy ở CI |
 |---|---|---|---|---|
-| Unit | `ASPHotelM2631.Tests.Unit` | Luật nghiệp vụ (`IdentifierRules`, `AuthenticationService`, `RoleNames`, `JwtTokenService`) với fake viết tay | Không | Có |
+| Unit | `ASPHotelM2631.Tests.Unit` | Xác thực, quy tắc ngày lưu trú và quản trị dịch vụ với fake viết tay | Không | Có |
 | Api | `ASPHotelM2631.Tests.Api` | Toàn bộ pipeline thật (Identity, JWT, middleware, controller) in-process qua HTTP; gồm redirect/HSTS | Không (DB InMemory) | Có |
 | Live | `LiveHttpsTests` (trong Tests.Api) | Server Kestrel thật: HTTP→HTTPS, bắt tay TLS với chứng chỉ được tin cậy | Bật app + `dotnet dev-certs https --trust` | Không |
-| Ui | `ASPHotelM2631.Tests.Ui` | Selenium + Chrome thật, có bằng chứng ảnh | Bật app + Chrome | Không (cần người xem) |
+| Ui | `ASPHotelM2631.Tests.Ui` | Selenium + Chrome thật, có ảnh trước và sau thao tác | Bật app Development với dữ liệu mẫu + Chrome | Không |
 
 Vì sao Api không thay bằng Unit: unit test chỉ thấy từng mảnh; lỗi do **ghép** các mảnh (cấu hình JWT, tên claim, thứ tự middleware, role chưa seed) chỉ lộ khi chạy qua pipeline thật.
 
@@ -50,18 +50,36 @@ Một test xanh nhưng không chứng minh được hành vi đúng. Các quy t�
 
 ## 5. Test giao diện (Selenium): phải có người XEM nó chạy
 Chạy tự động mà không ai nhìn rất dễ xanh giả (selector sai vẫn "không lỗi", trang lỗi vẫn có `<body>`...). Quy trình:
-1. Bật app (profile `https`), chạy `tools/run-tests.ps1 -Ui` **trên máy có màn hình**. Chrome mở thật và dừng ~0,7 giây mỗi bước (`UI_PACE_MS`).
+1. Bật app Development với dữ liệu mẫu, chạy `tools/run-tests.ps1 -Ui` **trên máy có màn hình**. Đặt `UI_BASE_URL` nếu app dùng địa chỉ khác `http://localhost:5160`.
 2. Người test **ngồi xem**, đối chiếu với cột *Expected* của TC.
-3. Mỗi bước tự chụp ảnh vào `TestResults/evidence/<TC-ID>/` kèm `steps.log`; cần ≥ 2 ảnh/TC.
+3. Bộ test chụp ảnh trước và sau thao tác vào `TestResults/evidence/<TC-ID>/`; cần ≥ 2 ảnh/TC.
 4. Xem xong, ghi một dòng vào `docs/testing/ui-signoff.csv` (TC, tên, ngày, ghi chú). Báo cáo cuối dùng `--require-ui-signoff`: thiếu ảnh hoặc thiếu chữ ký → **INVALID = FAIL**.
 5. Không dùng `--ignore-certificate-errors` để "cho chạy được": lỗi HTTPS phải làm test đỏ.
 6. Assert dựa trên cái **thấy được** (h1, title, URL cuối, phần tử hiện/ẩn), kèm **đối chứng trước khi bấm** (đang ở trang nào, phần tử đang ẩn).
 
-## 6. Tiêu chí hoàn thành một đợt test
+## 6. Chạy Selenium và unit test rồi xuất Excel
+
+Cần .NET SDK 9, Chrome, Python 3 với `openpyxl` (`python -m pip install openpyxl`) và một SQL Server cho dữ liệu mẫu. Ví dụ chạy ứng dụng với SQL Server LocalDB trên Windows, tại thư mục gốc repo:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__DefaultConnection = 'Server=(localdb)\MSSQLLocalDB;Database=ASPHotelM2631_Selenium;Integrated Security=True;TrustServerCertificate=True'
+dotnet run --project ASPHotelM2631.Web --no-launch-profile --urls http://localhost:5160
+```
+
+Trong cửa sổ PowerShell khác:
+
+```powershell
+.\tools\run-test-excel.ps1 -BaseUrl http://localhost:5160
+```
+
+Script chạy xUnit cho backend và Selenium trên Chrome headless. Mỗi lượt chạy có thư mục riêng `TestResults/Excel-<thời-điểm>/` chứa `Ket-qua-kiem-thu.xlsx`, `unit.trx`, `ui.trx` và ảnh Selenium. Workbook có các sheet **Tổng quan**, **Frontend Selenium** và **Backend Unit**. Nếu có test lỗi, script vẫn xuất workbook và trả mã thoát 1. [Workbook của lượt kiểm thử bàn giao](../../tests/Ket-qua-kiem-thu.xlsx).
+
+## 7. Tiêu chí hoàn thành một đợt test
 - `Generate-TestDocs.py` trả exit 0 (không NOT RUN / FAIL / SKIPPED / INVALID / ORPHAN).
 - Mọi lỗi tìm thấy đã có dòng trong `defects.csv`.
 - TestCases.md và TestResult.* được commit kèm mã (hoặc đính kèm artifact CI) – cùng commit hash.
 
-## 7. Rủi ro / ghi chú đã biết
+## 8. Rủi ro / ghi chú đã biết
 - Tầng Api dùng EF **InMemory**. Tầng SqlApi dùng schema từ model hiện tại qua `EnsureCreated`. Kiểm chứng chuỗi migration nằm ngoài phạm vi đợt test FR5.
 - Test lockout/khoá tài khoản dùng tài khoản tạo mới mỗi lần để không ảnh hưởng dữ liệu khác.

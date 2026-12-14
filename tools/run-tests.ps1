@@ -47,7 +47,14 @@ if ($Ui) {
     New-Item -ItemType Directory -Force -Path "TestResults\evidence" | Out-Null
     $env:EVIDENCE_DIR = (Resolve-Path "TestResults\evidence").Path
     Write-Host "Chrome se mo ra - hay NHIN no chay, roi ghi ten ban vao docs/testing/ui-signoff.csv" -ForegroundColor Yellow
-    Run-Suite "ASPHotelM2631.Tests.Ui" "ui" "Category=UI"
+    $previousUiMode = $env:UI_SHOW_BROWSER
+    try {
+        $env:UI_SHOW_BROWSER = "1"
+        Run-Suite "ASPHotelM2631.Tests.Ui" "ui" "Category=UI"
+    }
+    finally {
+        $env:UI_SHOW_BROWSER = $previousUiMode
+    }
     $suites += ",Ui"
 }
 
