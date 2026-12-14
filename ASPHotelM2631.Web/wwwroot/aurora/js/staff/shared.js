@@ -18,7 +18,9 @@ export function incidentPanel(readOnly = false) {
     room: esc(issue.room),
     createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
     blocksRoom: issue.blocksRoom ? "Có" : "Không",
-    description: esc(issue.description),
+    category: esc(issue.category || "Khác"),
+    description: issue.description
+      ? `<p class="incident-description">${esc(issue.description)}</p>` : "",
     resolution: issue.resolution
       ? `<div class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</div>` : "",
     status: pill(issue.status),

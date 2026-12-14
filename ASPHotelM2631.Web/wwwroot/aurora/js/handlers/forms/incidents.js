@@ -1,13 +1,14 @@
 import { api } from "../../core/api.js";
 
 export async function reportIncident(values, dependencies) {
-  const description = values.category === "Khác" ? values.description : values.category;
-  if (!description || !description.trim())
+  const description = values.category === "Khác" ? values.description : null;
+  if (!values.category || (values.category === "Khác" && !description?.trim()))
     throw new Error("Hãy chọn loại sự cố hoặc nhập mô tả cho mục Khác.");
   const report = await api(`/api/staff/rooms/${values.roomId}/incidents`, {
     method: "POST",
     auth: true,
     body: {
+      category: values.category,
       description,
       blocksRoom: values.blocksRoom === "true",
     },

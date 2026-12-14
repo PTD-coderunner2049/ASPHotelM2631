@@ -10,7 +10,7 @@ public interface IRoomOperationStore
     Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync();
     Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target);
     Task<OpResult<IncidentDto>> ReportAsync(
-        int roomId, string description, bool blocksRoom, string userId, DateTime nowUtc);
+        int roomId, string category, string? description, bool blocksRoom, string userId, DateTime nowUtc);
     Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly);
     Task<OpResult<IncidentDto>> ResolveAsync(int incidentId, string resolution, DateTime nowUtc);
 }

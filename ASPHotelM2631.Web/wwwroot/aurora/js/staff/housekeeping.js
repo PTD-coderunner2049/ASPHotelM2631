@@ -42,7 +42,9 @@ function issueModal(ctx) {
     id: esc(issue.id),
     createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
     status: esc(issue.status),
-    description: esc(issue.description),
+    category: esc(issue.category || "Khác"),
+    description: issue.description
+      ? `<p class="incident-description">${esc(issue.description)}</p>` : "",
     blocksRoom: issue.blocksRoom ? "Có" : "Không",
     resolution: issue.resolution
       ? `<p class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</p>` : "",

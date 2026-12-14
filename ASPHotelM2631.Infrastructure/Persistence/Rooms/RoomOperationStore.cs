@@ -11,7 +11,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
 {
     private static readonly Expression<Func<RoomIncident, IncidentDto>> ToDto = incident => new IncidentDto(
         incident.Id, incident.RoomId, incident.Room.RoomNumber, incident.Description, incident.BlocksRoom,
-        incident.CreatedAt, incident.ResolvedAt, incident.Resolution);
+        incident.CreatedAt, incident.ResolvedAt, incident.Resolution, incident.Category);
 
     // ---------- F54: báº£ng tÃ¬nh tráº¡ng phÃ²ng ----------
     public async Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync(DateOnly today)
@@ -114,7 +114,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
 
     // ---------- F56: sá»± cá»‘ phÃ²ng ----------
     public async Task<OpResult<IncidentDto>> ReportAsync(
-        int roomId, string description, bool blocksRoom, string userId, DateTime now)
+        int roomId, string category, string? description, bool blocksRoom, string userId, DateTime now)
     {
         await using var transaction = db.Database.IsRelational()
             ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted) : null;
@@ -136,6 +136,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         var incident = new RoomIncident
         {
             RoomId = roomId,
+            Category = category,
             Description = description,
             BlocksRoom = blocksRoom,
             ReportedByUserId = userId,

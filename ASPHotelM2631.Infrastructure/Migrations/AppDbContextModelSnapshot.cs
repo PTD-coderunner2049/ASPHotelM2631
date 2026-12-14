@@ -371,13 +371,15 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<bool>("BlocksRoom")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ReportedByUserId")
                         .IsRequired()

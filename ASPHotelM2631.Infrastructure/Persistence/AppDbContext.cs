@@ -92,7 +92,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<RoomIncident>(entity =>
         {
             entity.Property(incident => incident.Id).HasColumnName("RoomIncidentId");
-            entity.Property(incident => incident.Description).HasMaxLength(500).IsRequired();
+            entity.Property(incident => incident.Category).IsRequired();
+            entity.Property(incident => incident.Description);
             entity.Property(incident => incident.ReportedByUserId).HasMaxLength(450).IsRequired();
             entity.Property(incident => incident.Resolution).HasMaxLength(500);
             entity.HasIndex(incident => new { incident.RoomId, incident.ResolvedAt });

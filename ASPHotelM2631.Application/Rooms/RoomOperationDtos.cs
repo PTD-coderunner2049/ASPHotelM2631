@@ -12,9 +12,9 @@ public sealed record RoomOperationDetailDto(
 public sealed record RoomUpcomingBookingDto(string BookingCode);
 public sealed record UpdateRoomStatusRequest(string? Status);
 
-public sealed record ReportIncidentRequest(string? Description, bool BlocksRoom);
+public sealed record ReportIncidentRequest(string? Description, bool BlocksRoom, string? Category = null);
 public sealed record ResolveIncidentRequest(string? Resolution);
 
 public sealed record IncidentDto(
-    int Id, int RoomId, string RoomNumber, string Description, bool BlocksRoom,
-    DateTime CreatedAt, DateTime? ResolvedAt, string? Resolution);
+    int Id, int RoomId, string RoomNumber, string? Description, bool BlocksRoom,
+    DateTime CreatedAt, DateTime? ResolvedAt, string? Resolution, string Category);

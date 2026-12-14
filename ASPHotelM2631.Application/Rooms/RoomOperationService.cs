@@ -23,10 +23,19 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
     public Task<OpResult<IncidentDto>> ReportAsync(int roomId, ReportIncidentRequest request, string userId)
     {
         // BlocksRoom quyết định sự cố có đưa phòng sang Maintenance hay không.
-        var text = request.Description ?? "";
-        return string.IsNullOrWhiteSpace(text) || text.Length > 500
-            ? Invalid("Mô tả sự cố phải từ 1 đến 500 ký tự.")
-            : store.ReportAsync(roomId, text, request.BlocksRoom, userId, DateTime.UtcNow);
+        // Payload cũ chỉ có Description được xem là loại "Khác" để không làm hỏng API cũ.
+        var category = request.Category?.Trim() ?? "Khác";
+        var description = request.Description;
+        string[] commonCategories =
+        [
+            "Điều hòa hỏng", "Rò rỉ nước", "Điện hoặc đèn hỏng", "Khóa cửa hỏng",
+            "Thiết bị vệ sinh hỏng", "Nội thất hỏng"
+        ];
+        if (category != "Khác" && !commonCategories.Contains(category))
+            return Invalid("Loại sự cố không hợp lệ.");
+        if (category == "Khác" && string.IsNullOrWhiteSpace(description))
+            return Invalid("Chọn Khác thì phải nhập nội dung báo cáo.");
+        return store.ReportAsync(roomId, category, description, request.BlocksRoom, userId, DateTime.UtcNow);
     }
 
     public Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly) =>

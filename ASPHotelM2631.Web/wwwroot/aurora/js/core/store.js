@@ -160,6 +160,7 @@ export async function refresh(role) {
     id: String(item.id),
     room: item.roomNumber,
     roomId: item.roomId,
+    category: item.category,
     description: item.description,
     blocksRoom: item.blocksRoom,
     createdAt: item.createdAt,
