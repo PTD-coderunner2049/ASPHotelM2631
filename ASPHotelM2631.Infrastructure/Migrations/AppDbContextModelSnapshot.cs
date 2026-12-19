@@ -525,6 +525,9 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RoomId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ServiceId")
                         .HasColumnType("int");
 
@@ -538,6 +541,8 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.HasKey("ServiceUsageId");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("RoomId");
 
                     b.HasIndex("ServiceId");
 
@@ -894,6 +899,11 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ASPHotelM2631.Domain.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ASPHotelM2631.Domain.Entities.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
@@ -901,6 +911,8 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Booking");
+
+                    b.Navigation("Room");
 
                     b.Navigation("Service");
                 });

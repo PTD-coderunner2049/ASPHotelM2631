@@ -176,6 +176,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<ServiceUsage>(entity =>
         {
             entity.HasKey(usage => usage.ServiceUsageId);
+            entity.HasOne(usage => usage.Room).WithMany().HasForeignKey(usage => usage.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(usage => usage.UnitPrice).HasPrecision(18, 2);
             entity.HasIndex(usage => usage.BookingId);
             entity.HasIndex(usage => usage.ServiceId);
