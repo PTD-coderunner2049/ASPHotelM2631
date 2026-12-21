@@ -25,6 +25,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
                 room.RoomNumber,
                 room.Floor,
                 RoomTypeName = room.RoomType.Name,
+                room.MaxGuests,
                 room.Status,
                 CurrentStay = db.Bookings
                     .Where(booking => booking.RoomId == room.Id
@@ -43,7 +44,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             roomData.Id,
             roomData.RoomNumber,
             roomData.Floor,
-            roomData.RoomTypeName,
+            roomData.RoomTypeName, roomData.MaxGuests,
             roomData.Status.ToString(),
             roomData.CurrentStay?.Code,
             roomData.CurrentStay?.CheckOutDate,

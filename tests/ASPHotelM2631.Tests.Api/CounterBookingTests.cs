@@ -30,15 +30,15 @@ public sealed class CounterBookingTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var standard = new RoomType
         {
-            Id = 1, Name = "Standard", BasePrice = 100, MaxGuests = 4
+            Id = 1, Name = "Standard", BasePrice = 100
         };
-        var deluxe = new RoomType { Id = 2, Name = "Deluxe", BasePrice = 200, MaxGuests = 3 };
-        var inactive = new RoomType { Id = 3, Name = "Inactive", IsActive = false, BasePrice = 300, MaxGuests = 3 };
+        var deluxe = new RoomType { Id = 2, Name = "Deluxe", BasePrice = 200 };
+        var inactive = new RoomType { Id = 3, Name = "Inactive", IsActive = false, BasePrice = 300 };
         db.Rooms.AddRange(
-            new Room { Id = 1, RoomNumber = "101", Floor = 1, RoomType = standard },
-            new Room { Id = 2, RoomNumber = "102", Floor = 1, RoomType = standard },
-            new Room { Id = 3, RoomNumber = "201", Floor = 2, RoomType = deluxe, Status = RoomStatus.Maintenance },
-            new Room { Id = 4, RoomNumber = "301", Floor = 3, RoomType = inactive });
+            new Room { Id = 1, RoomNumber = "101", Floor = 1, RoomType = standard, MaxGuests = 4 },
+            new Room { Id = 2, RoomNumber = "102", Floor = 1, RoomType = standard, MaxGuests = 4 },
+            new Room { Id = 3, RoomNumber = "201", Floor = 2, RoomType = deluxe, MaxGuests = 3, Status = RoomStatus.Maintenance },
+            new Room { Id = 4, RoomNumber = "301", Floor = 3, RoomType = inactive, MaxGuests = 3 });
         db.SeasonalRates.Add(new SeasonalRate { RoomTypeId = 1, Start = Arrival, End = Arrival, NightlyRate = 150 });
         db.SaveChanges();
     }

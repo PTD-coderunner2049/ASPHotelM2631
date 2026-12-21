@@ -23,7 +23,6 @@ export async function createWalkIn(values, dependencies) {
       roomId: Number(values.roomId),
       checkIn: values.start,
       checkOut: values.end,
-      guestCount: Number(values.guestCount),
       channel: "WalkIn",
     },
   });

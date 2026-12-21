@@ -23,7 +23,6 @@ export async function saveAdmin(values, { ctx, reload }) {
         .map((item) => item.trim())
         .filter(Boolean),
       imageUrl: values.img || null,
-      maxGuests: Number(values.capacity),
       basePrice: Number(values.price),
     };
   } else if (key === "rooms") {
@@ -31,6 +30,7 @@ export async function saveAdmin(values, { ctx, reload }) {
       roomNumber: values.number,
       floor: Number(values.floor),
       roomTypeId: Number(values.roomTypeId),
+      maxGuests: Number(values.capacity),
     };
   } else if (key === "services") {
     body = {

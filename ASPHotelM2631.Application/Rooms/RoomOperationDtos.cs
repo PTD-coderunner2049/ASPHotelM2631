@@ -1,7 +1,7 @@
 namespace ASPHotelM2631.Application.Rooms;
 
 public sealed record RoomBoardItem(
-    int RoomId, string RoomNumber, int Floor, string RoomTypeName, string Status,
+    int RoomId, string RoomNumber, int Floor, string RoomTypeName, int MaxGuests, string Status,
     string? CurrentBookingCode, DateOnly? CheckOutDate,
     bool ArrivingToday, int OpenIncidents);
 

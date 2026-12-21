@@ -7,7 +7,6 @@ public class RoomType
     public string? Description { get; set; }
     public string Amenities { get; set; } = "";
     public string? ImageUrl { get; set; }
-    public int MaxGuests { get; set; }
     public decimal BasePrice { get; set; }
     public bool IsActive { get; set; } = true;
     public List<Room> Rooms { get; set; } = [];

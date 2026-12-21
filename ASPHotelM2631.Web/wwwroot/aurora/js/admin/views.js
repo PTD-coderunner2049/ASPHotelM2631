@@ -33,7 +33,6 @@ function adminForm(key, record) {
       name: esc(record?.name),
       description: esc(record?.description),
       amenities: esc(record?.amenities),
-      capacity: esc(record?.capacity || 2),
       price: esc(record?.price || 0),
       img: esc(record?.img || ""),
     });
@@ -44,6 +43,7 @@ function adminForm(key, record) {
       roomTypeOptions: db.types.map((type) =>
         `<option value="${esc(type.id)}" ${String(type.id) === String(record?.roomTypeId) ? "selected" : ""}>${esc(type.name)}</option>`,
       ).join(""),
+      capacity: esc(record?.capacity || 1),
     });
   if (key === "services")
     return renderTemplate("admin-form-services", {

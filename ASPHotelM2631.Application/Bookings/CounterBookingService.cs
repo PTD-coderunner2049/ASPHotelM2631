@@ -17,7 +17,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
         {
             var total = await QuoteAsync(group.First().RoomType, stay, cancellationToken);
             result.AddRange(group.Select(room => new AvailableRoom(room.Id, room.RoomNumber, room.Floor,
-                room.RoomTypeId, room.RoomType.Name, total)));
+                room.RoomTypeId, room.RoomType.Name, room.MaxGuests, total)));
         }
         return result.OrderBy(room => room.Number).ThenBy(room => room.Id).ToArray();
     }
@@ -50,7 +50,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
             var guest = await guests.GetGuestAsync(input.GuestId, token);
             var room = await RequireRoomAsync(input.RoomId, token);
             await bookings.LockRoomTypesAsync(room.RoomTypeId, null, token);
-            await EnsureBookableAsync(room, stay, input.GuestCount, null, token);
+            await EnsureBookableAsync(room, stay, room.MaxGuests, null, token);
             var reservation = new Booking
             {
                 Guest = guest,
@@ -59,7 +59,7 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
                 CreatedAt = clock.GetUtcNow().UtcDateTime,
                 CounterCreatedByUserId = userId
             };
-            await SetStayAsync(reservation, room, stay, input.GuestCount, source, token);
+            await SetStayAsync(reservation, room, stay, room.MaxGuests, source, token);
             bookings.Add(reservation);
             return reservation;
         }, cancellationToken);
@@ -80,15 +80,14 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
             var (paid, _) = await bookings.PaymentAmountsAsync(id, token);
             if (booking.RoomId != room.Id || booking.CheckInDate != stay.CheckIn || booking.CheckOutDate != stay.CheckOut)
             {
-                await EnsureBookableAsync(room, stay, input.GuestCount, id, token);
-                await SetStayAsync(booking, room, stay, input.GuestCount, source, token);
+                await EnsureBookableAsync(room, stay, room.MaxGuests, id, token);
+                await SetStayAsync(booking, room, stay, room.MaxGuests, source, token);
                 if (booking.TotalAmount < paid)
                     throw Conflict("Giá mới thấp hơn số tiền đã ghi nhận.");
             }
             else
             {
-                ValidateCapacity(room, input.GuestCount);
-                booking.GuestCount = input.GuestCount;
+                booking.GuestCount = room.MaxGuests;
                 booking.Source = source;
             }
             booking.GuestId = guest.GuestId;
@@ -193,8 +192,8 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     private static void ValidateCapacity(Room room, int count)
     {
-        if (count > room.RoomType.MaxGuests)
-            throw Invalid($"Loại phòng này tối đa {room.RoomType.MaxGuests} khách.");
+        if (count > room.MaxGuests)
+            throw Invalid($"Phòng này tối đa {room.MaxGuests} khách.");
     }
 
     private async Task<Room> RequireRoomAsync(int id, CancellationToken token) =>
@@ -211,8 +210,8 @@ public sealed class CounterBookingService(ICounterBookingStore bookings, GuestSe
 
     private (Stay Stay, string Source) ValidateInput(BookingInput input)
     {
-        if (input.GuestId <= 0 || input.RoomId <= 0 || input.GuestCount <= 0)
-            throw Invalid("Cần chọn khách, phòng và số khách hợp lệ.");
+        if (input.GuestId <= 0 || input.RoomId <= 0)
+            throw Invalid("Cần chọn khách và phòng hợp lệ.");
         var source = input.Channel?.Trim();
         if (string.Equals(source, Booking.WalkInSource, StringComparison.OrdinalIgnoreCase))
             return (ValidateStay(input.CheckIn, input.CheckOut), Booking.WalkInSource);

@@ -31,9 +31,9 @@ public sealed class RoomServiceTests : IDisposable
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        var roomType = new RoomType { Name = "Standard", MaxGuests = 2, BasePrice = 500_000 };
-        var room = new Room { RoomNumber = "101", Floor = 1, RoomType = roomType, Status = RoomStatus.Occupied };
-        var other = new Room { RoomNumber = "102", Floor = 1, RoomType = roomType };
+        var roomType = new RoomType { Name = "Standard", BasePrice = 500_000 };
+        var room = new Room { RoomNumber = "101", Floor = 1, RoomType = roomType, MaxGuests = 2, Status = RoomStatus.Occupied };
+        var other = new Room { RoomNumber = "102", Floor = 1, RoomType = roomType, MaxGuests = 2 };
         var guest = new Guest { FullName = "Khách FR6", Phone = "0901234567" };
         var booking = new Booking
         {

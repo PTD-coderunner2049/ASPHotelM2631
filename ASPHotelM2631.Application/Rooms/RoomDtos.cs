@@ -18,11 +18,10 @@ public sealed record RoomTypeDto(
     string? Description,
     string Amenities,
     string? ImageUrl,
-    int MaxGuests,
     decimal PricePerNight,
     bool IsActive);
 
-public sealed record RoomDto(int Id, string Number, int Floor, RoomTypeDto RoomType, decimal? TotalPrice);
+public sealed record RoomDto(int Id, string Number, int Floor, int MaxGuests, RoomTypeDto RoomType, decimal? TotalPrice);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalItems)
 {

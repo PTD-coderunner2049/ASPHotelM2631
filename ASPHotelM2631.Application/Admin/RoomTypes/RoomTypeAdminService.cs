@@ -11,7 +11,6 @@ public sealed class RoomTypeAdminService(IRoomTypeAdminStore store) : IRoomTypeA
     private async Task<OpResult<RoomTypeDto>> SaveAsync(int? id, RoomTypeRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name)) return OpResult<RoomTypeDto>.Invalid("Tên loại phòng là bắt buộc.");
-        if (r.MaxGuests < 1) return OpResult<RoomTypeDto>.Invalid("Số khách tối đa phải từ 1.");
         if (r.BasePrice <= 0) return OpResult<RoomTypeDto>.Invalid("Giá cơ bản phải lớn hơn 0.");
         var name = r.Name.Trim();
         if (await store.NameExistsAsync(name, id)) return OpResult<RoomTypeDto>.Conflict("Tên loại phòng đã tồn tại.");

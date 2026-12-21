@@ -14,7 +14,7 @@ public sealed class RoomTypeAdminStore(AppDbContext db) : IRoomTypeAdminStore
     {
         var x = id.HasValue ? await db.RoomTypes.FindAsync(id) : new RoomType();
         if (x is null) return OpResult<RoomTypeDto>.NotFound("Không tìm thấy loại phòng.");
-        x.Name = r.Name!.Trim(); x.Description = r.Description?.Trim(); x.Amenities = string.Join(',', r.Amenities ?? []); x.ImageUrl = r.ImageUrl?.Trim(); x.MaxGuests = r.MaxGuests; x.BasePrice = r.BasePrice;
+        x.Name = r.Name!.Trim(); x.Description = r.Description?.Trim(); x.Amenities = string.Join(',', r.Amenities ?? []); x.ImageUrl = r.ImageUrl?.Trim(); x.BasePrice = r.BasePrice;
         if (!id.HasValue) db.RoomTypes.Add(x);
         await db.SaveChangesAsync();
         return OpResult<RoomTypeDto>.Ok((await GetAsync(x.Id))!);
@@ -30,5 +30,5 @@ public sealed class RoomTypeAdminStore(AppDbContext db) : IRoomTypeAdminStore
         if (await db.Rooms.AnyAsync(r => r.RoomTypeId == id) || await db.Bookings.AnyAsync(b => b.RoomTypeId == id)) return OpResult<bool>.Conflict("Loại phòng đã có dữ liệu, hãy vô hiệu hóa thay vì xóa.");
         db.RoomTypes.Remove(x); await db.SaveChangesAsync(); return OpResult<bool>.Ok(true);
     }
-    private static RoomTypeDto Map(RoomType x) => new(x.Id, x.Name, x.Description, x.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), x.ImageUrl, x.MaxGuests, x.BasePrice, x.IsActive);
+    private static RoomTypeDto Map(RoomType x) => new(x.Id, x.Name, x.Description, x.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), x.ImageUrl, x.BasePrice, x.IsActive);
 }
