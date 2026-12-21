@@ -17,6 +17,8 @@ const actions = {
   changeStatus: bookingActions.changeBookingStatus,
   move: bookingActions.moveBooking,
   issue: incidentActions.reportIncident,
+  "update-issue": incidentActions.updateIncident,
+  "issue-room-picker": incidentActions.selectIncidentRoom,
   crud: adminActions.saveAdminData,
 };
 

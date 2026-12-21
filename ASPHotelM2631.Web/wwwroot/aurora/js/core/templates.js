@@ -6,6 +6,7 @@ const files = {
   staff: [
     "dashboard", "metric", "recent-bookings", "booking-table", "booking-row",
     "incident-panel", "incident-row", "incident-action",
+    "issue-modal", "issue-room-picker",
   ],
   reception: [
     "walkin", "booking-list", "booking-detail", "move-modal", "move-form",

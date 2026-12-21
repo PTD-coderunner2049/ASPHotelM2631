@@ -46,6 +46,10 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     public async Task<IActionResult> Incidents([FromQuery] bool openOnly = true) =>
         Ok(await rooms.ListIncidentsAsync(openOnly));
 
+    [HttpPatch("staff/incidents/{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateIncidentRequest request) =>
+        this.ToActionResult(await rooms.UpdateAsync(id, request));
+
     [Authorize(Roles = Resolvers)]
     [HttpPost("staff/incidents/{id:int}/resolve")]
     public async Task<IActionResult> Resolve(int id, ResolveIncidentRequest request) =>

@@ -29,6 +29,14 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
             : store.ReportAsync(roomId, text, request.BlocksRoom, userId, DateTime.UtcNow);
     }
 
+    public Task<OpResult<IncidentDto>> UpdateAsync(int incidentId, UpdateIncidentRequest request)
+    {
+        var text = request.Description?.Trim() ?? "";
+        return text.Length is 0 or > 500
+            ? Invalid("Mô tả sự cố phải từ 1 đến 500 ký tự.")
+            : store.UpdateAsync(incidentId, text, request.BlocksRoom, DateTime.UtcNow);
+    }
+
     public Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly) =>
         store.ListIncidentsAsync(openOnly);
 

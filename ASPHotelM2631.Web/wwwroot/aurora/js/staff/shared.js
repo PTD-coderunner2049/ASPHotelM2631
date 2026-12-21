@@ -12,19 +12,31 @@ export const roomOptions = (exclude) =>
       label: `${room.number} · ${room.name}`,
     }));
 
-export function incidentPanel() {
+export function incidentPanel(ctx = {}) {
   const rows = db.issues.map((issue) => renderTemplate("staff-incident-row", {
     id: esc(issue.id),
     room: esc(issue.room),
     description: esc(issue.description),
     status: pill(issue.status),
-    action: issue.status === "Mở"
-      ? renderTemplate("staff-incident-action", { id: esc(issue.id) })
-      : "—",
+    rowClass: issue.status !== "Mở"
+      ? "incident-row-resolved"
+      : issue.blocksRoom
+        ? "incident-row-blocking"
+        : "incident-row-open",
+    action: [
+      issue.status === "Mở"
+        ? renderTemplate("staff-incident-action", { id: esc(issue.id) })
+        : "",
+    ].join(" "),
   })).join("");
+  const options = db.rooms.map((room) =>
+    `<option value="${esc(room.id)}">${esc(room.number)} · ${esc(room.name)}</option>`,
+  ).join("");
   return renderTemplate("staff-incident-panel", {
     rows: rows || '<tr><td colspan="5">Chưa có dữ liệu</td></tr>',
-  });
+  }) + (ctx.issueChooser
+    ? renderTemplate("staff-issue-room-picker", { options })
+    : "");
 }
 
 export function bookingTable() {

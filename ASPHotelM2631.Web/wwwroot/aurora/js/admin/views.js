@@ -4,6 +4,22 @@ import { panel, table, pill } from "../core/ui.js";
 import { renderTemplate } from "../core/templates.js";
 import { wrap, dashboard, incidentPanel } from "../staff/shared.js";
 
+function issueModal(ctx) {
+  if (!ctx.issueRoomId) return "";
+  const room = db.rooms.find(
+    (item) => String(item.id) === String(ctx.issueRoomId),
+  );
+  const issue = db.issues.find((item) => String(item.id) === String(ctx.issueEditId));
+  return room ? renderTemplate("staff-issue-modal", {
+    number: esc(room.number),
+    id: esc(room.id),
+    formAction: issue ? "update-issue" : "issue",
+    description: esc(issue?.description),
+    blockingSelected: issue?.blocksRoom ? "selected" : "",
+    notBlockingSelected: issue && !issue.blocksRoom ? "selected" : "",
+  }) : "";
+}
+
 const roleOptions = [
   { value: "LeTan", label: "Lễ tân" },
   { value: "BuongPhong", label: "Buồng phòng" },
@@ -49,7 +65,7 @@ function adminForm(key, record) {
 
 export function admin(page, ctx) {
   if (page === 0) return wrap(dashboard("admin"));
-  if (page === 5) return wrap(incidentPanel());
+  if (page === 5) return wrap(`${incidentPanel(ctx)}${issueModal(ctx)}`);
   if (page === 4 && getSession()?.user?.role !== "Admin") {
     return wrap(
       panel("Không có quyền", "Chỉ quản trị viên được quản lý nhân viên."),
@@ -86,6 +102,9 @@ export function admin(page, ctx) {
       ...values,
       renderTemplate("admin-item-actions", {
         id: esc(item.id),
+        incidentButton: key === "rooms"
+          ? '<button type="button" class="secondary" data-click="openIssueModal" data-id="' + esc(item.id) + '">Báo sự cố</button>'
+          : "",
         resetButton: key === "employees"
           ? renderTemplate("admin-reset-button", { id: esc(item.id) })
           : "",
@@ -107,5 +126,5 @@ export function admin(page, ctx) {
     saveLabel: record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới",
     cancelButton: record ? renderTemplate("admin-cancel-edit") : "",
     table: table([...columns, "Thao tác"], rows),
-  });
+  }) + issueModal(ctx);
 }

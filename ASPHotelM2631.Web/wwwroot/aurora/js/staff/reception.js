@@ -9,6 +9,22 @@ function optionsForRooms(rooms) {
   ).join("");
 }
 
+function issueModal(ctx) {
+  if (!ctx.issueRoomId) return "";
+  const room = db.rooms.find(
+    (item) => String(item.id) === String(ctx.issueRoomId),
+  );
+  const issue = db.issues.find((item) => String(item.id) === String(ctx.issueEditId));
+  return room ? renderTemplate("staff-issue-modal", {
+    number: esc(room.number),
+    id: esc(room.id),
+    formAction: issue ? "update-issue" : "issue",
+    description: esc(issue?.description),
+    blockingSelected: issue?.blocksRoom ? "selected" : "",
+    notBlockingSelected: issue && !issue.blocksRoom ? "selected" : "",
+  }) : "";
+}
+
 function moveModal(booking, ctx) {
   if (ctx.modal !== "move") return "";
   const rooms = ctx.moveRooms ?? roomOptions(String(booking.roomId));
@@ -51,7 +67,7 @@ function bookingDetailView(booking, ctx) {
 }
 
 export function reception(page, ctx) {
-  if (page === 3) return wrap(incidentPanel());
+  if (page === 3) return wrap(`${incidentPanel(ctx)}${issueModal(ctx)}`);
   if (page === 1) return renderTemplate("reception-walkin", {
     roomOptions: optionsForRooms(roomOptions()),
     start: date(),

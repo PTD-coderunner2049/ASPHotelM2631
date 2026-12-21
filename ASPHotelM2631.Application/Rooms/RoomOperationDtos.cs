@@ -13,6 +13,7 @@ public sealed record RoomUpcomingBookingDto(string BookingCode);
 public sealed record UpdateRoomStatusRequest(string? Status);
 
 public sealed record ReportIncidentRequest(string? Description, bool BlocksRoom);
+public sealed record UpdateIncidentRequest(string? Description, bool BlocksRoom);
 public sealed record ResolveIncidentRequest(string? Resolution);
 
 public sealed record IncidentDto(
