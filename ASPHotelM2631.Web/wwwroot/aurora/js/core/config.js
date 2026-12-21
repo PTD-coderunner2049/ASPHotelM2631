@@ -23,6 +23,6 @@ export const roles = {
   ],
   admin: [
     "Quản trị",
-    ["Tổng quan", "Loại phòng", "Phòng", "Dịch vụ", "Nhân viên", "Sự cố phòng"],
+    ["Tổng quan", "Loại phòng", "Phòng", "Dịch vụ", "Nhân viên", "Người dùng", "Sự cố phòng"],
   ],
 };

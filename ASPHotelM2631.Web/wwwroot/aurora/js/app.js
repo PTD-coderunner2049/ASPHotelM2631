@@ -52,7 +52,7 @@ function render() {
   document.getElementById("current-page")?.replaceChildren(document.createTextNode(pages[page]));
   document.querySelectorAll("[data-page]").forEach((link) => {
     link.classList.toggle("active", Number(link.dataset.page) === page);
-    if (role === "admin" && link.dataset.page === "4") {
+    if (role === "admin" && ["4", "5"].includes(link.dataset.page)) {
       link.hidden = session?.user?.role !== "Admin";
     }
   });
@@ -62,7 +62,7 @@ function render() {
 function isLiveOperationsPage() {
   if (role === "housekeeping") return page <= 2 && !ctx.issueRoomId;
   if (role === "reception") return page === 3;
-  if (role === "admin") return page === 5;
+  if (role === "admin") return page === 6;
   return false;
 }
 

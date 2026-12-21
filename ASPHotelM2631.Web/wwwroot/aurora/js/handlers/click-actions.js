@@ -31,6 +31,8 @@ const actions = {
   openDeleteWarning: adminActions.openDeleteWarning,
   deactivateRoom: adminActions.deactivateRoom,
   reactivateRoom: adminActions.reactivateRoom,
+  deactivateUser: adminActions.deactivateUser,
+  reactivateUser: adminActions.reactivateUser,
   cancelEdit: adminActions.cancelAdminEdit,
   dismissStaffPassword: adminActions.dismissStaffPassword,
   resetStaffPassword: adminActions.resetStaffPassword,

@@ -59,6 +59,9 @@ function adminForm(key, record, roomFormActive = false) {
       description: esc(record?.description),
       price: esc(record?.price || 0),
     });
+  if (key === "users") return renderTemplate("admin-form-users", {
+    name: esc(record?.name), email: esc(record?.email), phone: esc(record?.phone),
+  });
   return renderTemplate("admin-form-employees", {
     name: esc(record?.name),
     email: esc(record?.email),
@@ -77,21 +80,24 @@ export function admin(page, ctx) {
     if (ctx.modal === "detail" && booking) return wrap(bookingDetailView(booking, ctx));
     return wrap(dashboard("admin"));
   }
-  if (page === 5) return wrap(`${incidentPanel(ctx)}${issueModal(ctx)}`);
+  if (page === 6) return wrap(`${incidentPanel(ctx)}${issueModal(ctx)}`);
   if (page === 4 && getSession()?.user?.role !== "Admin") {
     return wrap(
       panel("Không có quyền", "Chỉ quản trị viên được quản lý nhân viên."),
     );
   }
 
-  const key = ["", "types", "rooms", "services", "employees"][page];
-  const title = ["", "Loại phòng", "Phòng", "Dịch vụ", "Nhân viên"][page];
+  const key = ["", "types", "rooms", "services", "employees", "users"][page];
+  ctx.adminCollection = key;
+  const title = ["", "Loại phòng", "Phòng", "Dịch vụ", "Nhân viên", "Người dùng"][page];
   const record = db[key].find((item) => String(item.id) === String(ctx.edit));
   const columns =
     key === "rooms"
       ? ["Số phòng", "Loại", "Tầng", "Trạng thái"]
       : key === "employees"
         ? ["Mã", "Họ tên", "Email", "Vai trò"]
+        : key === "users"
+          ? ["Mã", "Họ tên", "Email", "Trạng thái"]
         : ["Mã", "Tên", "Giá", "Trạng thái"];
   const rows = db[key].map((item) => {
     const openIncidents = key === "rooms"
@@ -117,6 +123,8 @@ export function admin(page, ctx) {
               esc(item.email),
               esc(roleOptions.find((role) => role.value === item.role)?.label || item.role),
             ]
+          : key === "users"
+            ? [esc(item.id), esc(item.name), esc(item.email), item.isActive ? "Hoạt động" : "Đã khóa"]
           : [
               esc(item.id),
               esc(item.name),
@@ -130,11 +138,16 @@ export function admin(page, ctx) {
         incidentButton: key === "rooms"
           ? '<button type="button" class="secondary" data-click="openIssueModal" data-id="' + esc(item.id) + '">Báo sự cố</button>'
           : "",
-        resetButton: key === "employees"
+        resetButton: ["employees", "users"].includes(key)
           ? renderTemplate("admin-reset-button", { id: esc(item.id) })
           : "",
         deleteId: esc(`${key}:${item.id}`),
-        deactivateButton: key === "rooms"
+        deleteButton: ["users", "employees"].includes(key) ? "" : `<button type="button" class="danger" data-click="delete" data-id="${esc(`${key}:${item.id}`)}">Xóa</button>`,
+        deactivateButton: key === "users"
+          ? item.isActive
+            ? `<button type="button" class="secondary" data-click="deactivateUser" data-id="${esc(item.id)}">Tạm khóa tài khoản</button>`
+            : `<button type="button" class="secondary" data-click="reactivateUser" data-id="${esc(item.id)}">Kích hoạt lại tài khoản</button>`
+          : key === "rooms"
           ? item.isActive
             ? '<button type="button" class="secondary" data-click="deactivateRoom" data-id="' + esc(item.id) + '">Tạm thời vô hiệu hóa</button>'
             : '<button type="button" class="secondary" data-click="reactivateRoom" data-id="' + esc(item.id) + '">Kích hoạt lại phòng</button>'
