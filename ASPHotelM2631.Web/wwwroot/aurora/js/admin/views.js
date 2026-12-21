@@ -79,7 +79,11 @@ export function admin(page, ctx) {
     const user = db.users.find((item) => String(item.id) === String(ctx.userActivityId));
     if (!user) return wrap(panel("Không tìm thấy người dùng", btn("Quay lại", "closeUserActivity", "", "secondary")));
     const userInfo = `<div class="booking-meta"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span><span>${esc(user.phone || "Chưa cập nhật số điện thoại")}</span><span>${user.isActive ? "Hoạt động" : "Đã khóa"}</span></div>`;
-    const activityTable = table(["Thời gian", "HTTP method", "Request path", "Status code", "IP address", "Duration"], []);
+    const activityRows = (ctx.activityLogs || []).map((log) => [
+      esc(new Date(log.createdAtUtc).toLocaleString("vi-VN")), esc(log.httpMethod),
+      esc(log.requestPath), esc(log.statusCode), esc(log.ipAddress), `${esc(log.durationMs)} ms`,
+    ]);
+    const activityTable = table(["Thời gian", "HTTP method", "Request path", "Status code", "IP address", "Duration"], activityRows);
     return `<div class="container"><section class="panel"><h2>Hoạt động người dùng</h2>${userInfo}${btn("Quay lại danh sách người dùng", "closeUserActivity", "", "primary")}<div class="spacer"></div>${activityTable}</section></div>`;
   }
   if (page === 0) {

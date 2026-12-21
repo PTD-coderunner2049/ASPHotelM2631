@@ -6,8 +6,12 @@ export function editAdminItem(id, dependencies) {
   dependencies.render();
 }
 
-export function showUserActivity(id, dependencies) {
+export async function showUserActivity(id, dependencies) {
   dependencies.ctx.userActivityId = id;
+  dependencies.ctx.activityLogs = [];
+  dependencies.render();
+  const logs = await api(`/api/admin/activity-logs?userId=${encodeURIComponent(id)}`, { auth: true });
+  dependencies.ctx.activityLogs = Array.isArray(logs) ? logs : [];
   dependencies.render();
 }
 
