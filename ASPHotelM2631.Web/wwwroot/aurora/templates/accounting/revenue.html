@@ -5,5 +5,8 @@
     <label>Đến ngày<input name="to" type="date" value="{{today}}" required></label>
     <button>Xem báo cáo</button>
   </form>
-  <div id="revenue-result"></div>
+  <div id="revenue-result" hidden>
+    <p><strong>Tổng thu: <span id="revenue-total"></span></strong> · <span id="revenue-count"></span> giao dịch</p>
+    <div id="revenue-table"></div>
+  </div>
 </section>

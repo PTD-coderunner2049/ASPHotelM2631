@@ -12,7 +12,8 @@ export const roles = {
       "Kết quả thanh toán",
     ],
   ],
-  account: ["Tài khoản", ["Đăng nhập", "Đăng ký", "Xác thực OTP"]],
+  account: ["Tài khoản", ["Đăng nhập", "Đăng ký", "Xác thực OTP", "Quên mật khẩu"]],
+  accounting: ["Kế toán", ["Hóa đơn và thanh toán", "Báo cáo doanh thu", "Đối soát giao dịch Stripe"]],
   reception: [
     "Lễ tân",
     ["Tổng quan", "Đặt phòng tại quầy", "Danh sách booking", "Sự cố phòng"],

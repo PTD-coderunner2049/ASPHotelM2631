@@ -15,7 +15,9 @@ export async function filterRooms(values, dependencies) {
 }
 
 export async function bookRoom(values, dependencies) {
-  const room = db.rooms.find((item) => item.id === dependencies.ctx.room);
+  const room = db.rooms.find(
+    (item) => item.id === dependencies.ctx.room,
+  );
   if (!room) throw new Error("Vui lòng chọn phòng.");
 
   const booking = await api("/api/bookings", {
@@ -25,6 +27,9 @@ export async function bookRoom(values, dependencies) {
       roomTypeId: room.roomTypeId,
       checkIn: values.start,
       checkOut: values.end,
+      // input[type=time] trả HH:mm; API TimeOnly nhận HH:mm:ss.
+      checkInTime: `${values.checkInTime}:00`,
+      checkOutTime: `${values.checkOutTime}:00`,
       guests: Number(values.guests),
     },
   });

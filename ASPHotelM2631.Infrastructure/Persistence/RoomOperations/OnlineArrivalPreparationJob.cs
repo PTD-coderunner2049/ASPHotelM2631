@@ -40,18 +40,23 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
             .ExecuteUpdateAsync(update => update.SetProperty(room => room.Status, RoomStatus.Dirty),
                 cancellationToken);
 
-        // Chỉ bắt đầu từ giờ nhận phòng trừ leadTime (mặc định 2 giờ, theo UTC+7).
-        // Quy tắc 3 ngày chạy cả buổi sáng; booking chờ tới leadTime trước check-in
-        // (mặc định 2 giờ, cấu hình trong appsettings).
-        if (localNow.TimeOfDay < checkInTime.ToTimeSpan() - leadTime)
-            return vacantDue;
+        // Nếu giờ địa phương hiện tại + leadTime đã chạm CheckInTime của booking,
+        // lượt đó mới được gán phòng và đưa phòng vào nhóm cần dọn.
+        // Ví dụ nhận 17:00, lead 2 giờ => từ 15:00 mới chuẩn bị phòng.
+        // checkInTime là giá trị dự phòng cho bản ghi cũ chưa có giờ hợp lệ.
+        var readyUntil = localNow.TimeOfDay + leadTime;
+        var latestDueTime = readyUntil >= TimeSpan.FromDays(1)
+            ? TimeOnly.MaxValue : TimeOnly.FromTimeSpan(readyUntil);
 
         // Chỉ booking Online/Confirmed đến hôm nay được tự chọn phòng vật lý.
         // Booking tại quầy do lễ tân chọn phòng sạch khi check-in, không vào nhánh này.
         var roomTypeIds = await db.Bookings
             .Where(booking => booking.Source == "Online"
                 && booking.Status == BookingStatus.Confirmed
-                && booking.CheckInDate == today)
+                && booking.CheckInDate == today
+                && (booking.CheckInTime == default
+                    ? checkInTime <= latestDueTime
+                    : booking.CheckInTime <= latestDueTime))
             .Select(booking => booking.RoomTypeId)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -72,6 +77,9 @@ public sealed class OnlineArrivalPreparationJob(AppDbContext db)
                 .Where(booking => booking.Source == "Online"
                     && booking.Status == BookingStatus.Confirmed
                     && booking.CheckInDate == today
+                    && (booking.CheckInTime == default
+                        ? checkInTime <= latestDueTime
+                        : booking.CheckInTime <= latestDueTime)
                     && booking.RoomTypeId == roomTypeId)
                 .OrderBy(booking => booking.Id)
                 .ToListAsync(cancellationToken);

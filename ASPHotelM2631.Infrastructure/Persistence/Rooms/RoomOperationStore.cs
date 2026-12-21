@@ -33,11 +33,17 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
                 CurrentStay = db.Bookings
                     .Where(booking => booking.RoomId == room.Id
                         && booking.Status == BookingStatus.CheckedIn)
-                    .Select(booking => new { booking.Code, booking.CheckOutDate })
+                    .Select(booking => new { booking.Code, booking.CheckOutDate, booking.CheckOutTime })
                     .FirstOrDefault(),
                 HasArrivalToday = db.Bookings.Any(booking => booking.RoomId == room.Id
                     && booking.Status == BookingStatus.Confirmed
                     && booking.CheckInDate == today),
+                ArrivalTime = db.Bookings
+                    .Where(booking => booking.RoomId == room.Id
+                        && booking.Status == BookingStatus.Confirmed
+                        && booking.CheckInDate == today)
+                    .Select(booking => (TimeOnly?)booking.CheckInTime)
+                    .FirstOrDefault(),
                 UnresolvedIncidentCount = db.RoomIncidents.Count(incident =>
                     incident.RoomId == room.Id && incident.ResolvedAt == null)
             })
@@ -52,7 +58,9 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             roomData.CurrentStay?.Code,
             roomData.CurrentStay?.CheckOutDate,
             roomData.HasArrivalToday,
-            roomData.UnresolvedIncidentCount)).ToList();
+            roomData.UnresolvedIncidentCount,
+            roomData.ArrivalTime,
+            roomData.CurrentStay?.CheckOutTime)).ToList();
     }
 
     // Chỉ phòng đang hoạt động được trả về; booking sắp tới được đọc theo RoomId đã gán.

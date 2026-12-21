@@ -193,6 +193,14 @@ public class Program
                         PermitLimit = builder.Configuration.GetValue("RateLimit:PerMinute", 60),
                         Window = TimeSpan.FromMinutes(1)
                     }));
+            options.AddPolicy("account-reset", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
         });
 
         builder.Services.AddControllers();

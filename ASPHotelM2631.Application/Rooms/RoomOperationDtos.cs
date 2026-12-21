@@ -3,7 +3,8 @@ namespace ASPHotelM2631.Application.Rooms;
 public sealed record RoomBoardItem(
     int RoomId, string RoomNumber, int Floor, string RoomTypeName, string Status,
     string? CurrentBookingCode, DateOnly? CheckOutDate,
-    bool ArrivingToday, int OpenIncidents);
+    bool ArrivingToday, int OpenIncidents,
+    TimeOnly? ArrivalTime = null, TimeOnly? DepartureTime = null);
 
 public sealed record RoomStatusDto(int RoomId, string RoomNumber, string Status);
 public sealed record RoomOperationDetailDto(

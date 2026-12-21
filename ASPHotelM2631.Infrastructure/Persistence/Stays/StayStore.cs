@@ -290,7 +290,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             booking.Code, booking.Status, booking.Guest.FullName, booking.Guest.Phone, booking.Guest.IdNumber, booking.GuestCount,
             booking.RoomTypeId, TypeName = booking.RoomType.Name, booking.RoomId,
             RoomNumber = booking.Room != null ? booking.Room.RoomNumber : null,
-            booking.CheckInDate, booking.CheckOutDate, booking.TotalAmount,
+            booking.CheckInDate, booking.CheckOutDate, booking.CheckInTime, booking.CheckOutTime,
+            booking.TotalAmount,
             InvoiceTotal = db.Invoices.Where(invoice => invoice.BookingId == booking.Id)
                 .Select(invoice => (decimal?)invoice.TotalAmount).FirstOrDefault(),
             ServiceAmount = db.ServiceUsages.Where(usage => usage.BookingId == booking.Id && !usage.IsVoided)
@@ -307,7 +308,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             return new StayDto(
                 stayData.Code, stayData.Status.ToString(), stayData.FullName, stayData.Phone, stayData.IdNumber, stayData.GuestCount,
                 stayData.RoomTypeId, stayData.TypeName, stayData.RoomId, stayData.RoomNumber, stayData.CheckInDate, stayData.CheckOutDate,
-                total, totalPaid, Math.Max(total - totalPaid, 0), stayData.ActualCheckIn, stayData.ActualCheckOut);
+                total, totalPaid, Math.Max(total - totalPaid, 0), stayData.ActualCheckIn, stayData.ActualCheckOut,
+                stayData.CheckInTime, stayData.CheckOutTime);
         }).ToList();
     }
 

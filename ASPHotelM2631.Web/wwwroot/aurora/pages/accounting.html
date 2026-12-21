@@ -8,24 +8,32 @@
     <link rel="stylesheet" href="../css/staff.css" />
     <link rel="stylesheet" href="../css/accounting.css" />
   </head>
-  <body data-role="accounting" data-accounting-page="invoices">
+  <body data-role="accounting">
+    <!--
+      Bảng tra cứu: # -> file dựng trang -> template HTML chính.
+      #0 Hóa đơn   ../js/accounting.js -> ../templates/accounting/invoices.html
+      #1 Doanh thu ../js/accounting.js -> ../templates/accounting/revenue.html
+      #2 Đối soát  ../js/accounting.js -> ../templates/accounting/reconciliation.html
+      #0 dùng thêm bill.html và các form/action cùng thư mục khi chọn booking.
+      Nút xuất PDF dùng ../js/accounting-pdf.js.
+      Chưa đăng nhập: ../templates/accounting/login.html.
+    -->
     <div class="shell">
       <aside class="sidebar">
         <span class="brand">aurora<span>hotel.</span></span>
         <p class="sidebar-subtitle">Kế toán</p>
         <nav aria-label="Kế toán">
-          <a href="accounting.html" class="active">Hóa đơn</a>
-          <a href="accounting-revenue.html">Doanh thu</a>
-          <a href="accounting-reconciliation.html">Đối soát Stripe</a>
+          <a href="#0" data-page="0">Hóa đơn</a>
+          <a href="#1" data-page="1">Doanh thu</a>
+          <a href="#2" data-page="2">Đối soát Stripe</a>
         </nav>
       </aside>
       <main class="main">
         <header class="top"><strong>Quản lý tài chính</strong>
-          <div class="actions"><span id="accounting-name"></span>
+          <div class="actions"><a class="btn-link secondary" href="profile.html">Tài khoản</a><span id="accounting-name"></span>
             <button type="button" id="logout">Đăng xuất</button></div>
         </header>
         <div class="container"><h1 id="accounting-title">Hóa đơn và thanh toán</h1><div id="app"></div></div>
-        <!-- Bố cục hóa đơn và các form: ../templates/accounting/ -->
       </main>
     </div>
     <script src="../vendor/pdf-lib.min.js"></script>

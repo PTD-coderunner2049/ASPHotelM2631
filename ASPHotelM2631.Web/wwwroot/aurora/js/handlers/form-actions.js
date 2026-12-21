@@ -14,6 +14,8 @@ const actions = {
   login: authenticationActions.login,
   register: authenticationActions.register,
   otp: authenticationActions.submitOtp,
+  forgotCode: authenticationActions.forgotCode,
+  forgotConfirm: authenticationActions.forgotConfirm,
   changeStatus: bookingActions.changeBookingStatus,
   move: bookingActions.moveBooking,
   issue: incidentActions.reportIncident,

@@ -19,6 +19,11 @@ function roomTile(room) {
     status: pill(room.status),
     name: esc(room.name),
     floor: esc(room.floor),
+    timing: room.arrivalTime
+      ? `<p class="muted">Khách dự kiến đến lúc ${esc(room.arrivalTime)}</p>`
+      : room.departureTime && room.status === "Đang ở"
+        ? `<p class="muted">Khách dự kiến trả lúc ${esc(room.departureTime)}</p>`
+        : "",
     id: esc(room.id),
     cleanButton: room.status === "Cần dọn"
       ? renderTemplate("housekeeping-clean-button", {
@@ -43,21 +48,21 @@ function issueModal(ctx) {
     createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
     status: esc(issue.status),
     category: esc(issue.category || "Khác"),
-    description: issue.description
-      ? `<p class="incident-description">${esc(issue.description)}</p>` : "",
+    description: esc(issue.description),
+    descriptionHidden: issue.description ? "" : "hidden",
     blocksRoom: issue.blocksRoom ? "Có" : "Không",
-    resolution: issue.resolution
-      ? `<p class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</p>` : "",
+    resolution: esc(issue.resolution),
+    resolutionHidden: issue.resolution ? "" : "hidden",
   })).join("");
   return renderTemplate("housekeeping-issue-modal", {
     number: esc(room.number),
     id: esc(room.id),
-    receipt: reports.some((issue) => issue.id === ctx.lastReportedIncidentId)
-      ? `<p class="incident-receipt">Phiếu #${esc(ctx.lastReportedIncidentId)} đã lưu và có trên màn hình lễ tân, quản lý.</p>` : "",
-    reports: reportCards
-      ? `<section class="incident-history"><h3>Phiếu báo cáo đã lưu</h3>${reportCards}</section>` : "",
-    lockNotice: openReport
-      ? `<p class="incident-receipt">Phòng đang có phiếu #${esc(openReport.id)} chờ xử lý. Sau khi lễ tân hoặc quản lý xử lý xong, bạn có thể gửi phiếu mới.</p>` : "",
+    receiptId: esc(ctx.lastReportedIncidentId),
+    receiptHidden: reports.some((issue) => issue.id === ctx.lastReportedIncidentId) ? "" : "hidden",
+    reports: reportCards,
+    historyHidden: reportCards ? "" : "hidden",
+    openId: esc(openReport?.id),
+    lockHidden: openReport ? "" : "hidden",
     formHidden: openReport ? "hidden" : "",
   });
 }

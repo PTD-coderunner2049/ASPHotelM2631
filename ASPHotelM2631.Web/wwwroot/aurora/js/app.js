@@ -40,7 +40,8 @@ function canOpenRole() {
 function render() {
   const session = getSession();
   const identity = session
-    ? `<span>${esc(session.user.fullName)} (${esc(session.user.role)})</span>
+    ? `<a class="btn-link secondary" href="profile.html">Tài khoản</a>
+       <span>${esc(session.user.fullName)} (${esc(session.user.role)})</span>
        <button type="button" data-click="logout">Đăng xuất</button>`
     : role === "account"
       ? ""

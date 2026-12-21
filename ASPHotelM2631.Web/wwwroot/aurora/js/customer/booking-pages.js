@@ -1,6 +1,7 @@
 import { getSession } from "../core/api.js";
 import { db, money, esc, date } from "../core/store.js";
-import { field, select, panel, form, table, pill, btn } from "../core/ui.js";
+import { panel, table, pill, btn } from "../core/ui.js";
+import { renderTemplate } from "../core/templates.js";
 import { container } from "./shared.js";
 
 export function renderBookingPage(page, ctx) {
@@ -11,111 +12,76 @@ export function renderBookingPage(page, ctx) {
     if (!room)
       return container(panel("Chưa có phòng", btn("Tìm phòng", "go", 1)));
     if (getSession()?.user?.role !== "KhachHang") {
-      return container(
-        panel(
-          "Đăng nhập để đặt phòng",
-          '<a class="btn-link" href="account.html#0">Đăng nhập tài khoản khách hàng</a>',
-        ),
-      );
+      return container(panel(
+        "Đăng nhập để đặt phòng",
+        '<a class="btn-link" href="account.html#0">Đăng nhập tài khoản khách hàng</a>',
+      ));
     }
-    return container(
-      panel(
-        "Thông tin đặt phòng",
-        `<p>${esc(room.name)} · ${money(room.price)} / đêm</p>
-      ${form(
-        field(
-          "start",
-          "Nhận phòng",
-          "date",
-          ctx.start || date(),
-          `min="${date()}"`,
-        ) +
-          field("end", "Trả phòng", "date", ctx.end || date(1)) +
-          select(
-            "guests",
-            "Số khách",
-            Array.from({ length: room.capacity }, (_, i) => i + 1),
-            ctx.guests || 2,
-          ),
-        "book",
-        "Xác nhận đặt phòng",
-      )}`,
-      ),
-    );
+    const selectedGuests = ctx.guests || 2;
+    const guestOptions = Array.from({ length: room.capacity }, (_, index) => index + 1)
+      .map((value) => `<option value="${value}" ${String(value) === String(selectedGuests) ? "selected" : ""}>${value}</option>`)
+      .join("");
+    return renderTemplate("customer-booking-create", {
+      roomName: esc(room.name),
+      price: money(room.price),
+      start: esc(ctx.start || date()),
+      minStart: date(),
+      end: esc(ctx.end || date(1)),
+      checkInTime: esc(ctx.checkInTime || "14:00"),
+      checkOutTime: esc(ctx.checkOutTime || "12:00"),
+      guestOptions,
+    });
   }
 
   if (page === 4) {
     if (getSession()?.user?.role !== "KhachHang") {
-      return container(
-        panel(
-          "Đặt phòng của tôi",
-          '<a class="btn-link" href="account.html#0">Đăng nhập để xem booking</a>',
-        ),
-      );
-    }
-    return container(
-      panel(
+      return container(panel(
         "Đặt phòng của tôi",
-        table(
-          ["Mã", "Loại phòng", "Nhận", "Trả", "Trạng thái", ""],
-          db.bookings.map((item) => [
-            esc(item.id),
-            esc(item.room),
-            esc(item.start),
-            esc(item.end),
-            pill(item.status),
-            btn("Chi tiết", "booking", item.id),
-          ]),
-        ),
+        '<a class="btn-link" href="account.html#0">Đăng nhập để xem booking</a>',
+      ));
+    }
+    return renderTemplate("customer-booking-list", {
+      table: table(
+        ["Mã", "Loại phòng", "Nhận", "Trả", "Trạng thái", ""],
+        db.bookings.map((item) => [
+          esc(item.id), esc(item.room), `${esc(item.start)} ${esc(item.checkInTime)}`,
+          `${esc(item.end)} ${esc(item.checkOutTime)}`,
+          pill(item.status), btn("Chi tiết", "booking", item.id),
+        ]),
       ),
-    );
+    });
   }
 
   if (!booking)
     return container(panel("Chọn booking", btn("Danh sách booking", "go", 4)));
 
   if (page === 5) {
-    const canCancel = ["Held", "Pending", "Confirmed"].includes(
-      booking.rawStatus,
-    );
-    const canRequestMove = ["Pending", "Confirmed", "CheckedIn"].includes(
-      booking.rawStatus,
-    );
-    return container(
-      panel(
-        `Chi tiết ${esc(booking.id)}`,
-        `<div class="booking-meta">
-      <div><strong>Khách:</strong> ${esc(booking.guest)}</div>
-      <div><strong>Loại phòng:</strong> ${esc(booking.room)}</div>
-      <div><strong>Check-in:</strong> ${esc(booking.start)}</div>
-      <div><strong>Check-out:</strong> ${esc(booking.end)}</div>
-      <div><strong>Tổng tiền:</strong> ${money(booking.total)}</div>
-      <div>${pill(booking.status)}</div></div>
-      <div class="actions">${canCancel ? btn("Thanh toán", "go", 6, "primary") : ""}
-      ${canRequestMove ? btn("Yêu cầu đổi phòng", "requestRoomChange", booking.id, "secondary") : ""}
-      ${canCancel ? btn("Hủy booking", "cancelBooking", booking.id, "danger") : ""}</div>`,
-      ),
-    );
+    const canCancel = ["Held", "Pending", "Confirmed"].includes(booking.rawStatus);
+    const canRequestMove = ["Pending", "Confirmed", "CheckedIn"].includes(booking.rawStatus);
+    return renderTemplate("customer-booking-detail", {
+      code: esc(booking.id),
+      guest: esc(booking.guest),
+      room: esc(booking.room),
+      start: esc(booking.start),
+      end: esc(booking.end),
+      checkInTime: esc(booking.checkInTime),
+      checkOutTime: esc(booking.checkOutTime),
+      total: money(booking.total),
+      status: pill(booking.status),
+      paymentAction: canCancel ? btn("Thanh toán", "go", 6, "primary") : "",
+      moveAction: canRequestMove ? btn("Yêu cầu đổi phòng", "requestRoomChange", booking.id) : "",
+      cancelAction: canCancel ? btn("Hủy booking", "cancelBooking", booking.id, "danger") : "",
+    });
   }
 
   if (page === 6) {
-    return container(
-      panel(
-        "Thanh toán",
-        `<p>Booking ${esc(booking.id)} · ${money(booking.total)}</p>
-      <p>Bạn sẽ được chuyển đến cổng thanh toán Stripe.</p>
-      ${btn("Tiếp tục thanh toán", "pay", booking.id, "primary")}`,
-      ),
-    );
+    return renderTemplate("customer-booking-payment", {
+      code: esc(booking.id), total: money(booking.total),
+    });
   }
 
   const paymentStatus = new URLSearchParams(location.search).get("status");
-  return container(
-    panel(
-      "Kết quả thanh toán",
-      `<p>Mã booking: ${esc(booking.id)}</p>
-    <p>Trạng thái: ${esc(paymentStatus || booking.status)}</p>
-    ${btn("Về đặt phòng của tôi", "go", 4)}`,
-    ),
-  );
+  return renderTemplate("customer-booking-payment-result", {
+    code: esc(booking.id), status: esc(paymentStatus || booking.status),
+  });
 }

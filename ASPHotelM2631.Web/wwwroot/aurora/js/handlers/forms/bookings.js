@@ -9,13 +9,16 @@ async function confirmBooking(booking) {
 }
 
 async function checkInBooking(booking) {
-  await api(`/api/staff/bookings/${encodeURIComponent(booking.id)}/check-in`, {
-    method: "POST",
-    auth: true,
-    body: {
-      roomId: booking.roomId ? Number(booking.roomId) : null,
+  await api(
+    `/api/staff/bookings/${encodeURIComponent(booking.id)}/check-in`,
+    {
+      method: "POST",
+      auth: true,
+      body: {
+        roomId: booking.roomId ? Number(booking.roomId) : null,
+      },
     },
-  });
+  );
 }
 
 async function checkOutBooking(booking) {
@@ -23,14 +26,17 @@ async function checkOutBooking(booking) {
   const paidAmount = Number(booking.paidAmount || 0);
   const collectedAmount = Math.max(0, total - paidAmount);
 
-  await api(`/api/staff/bookings/${encodeURIComponent(booking.id)}/check-out`, {
-    method: "POST",
-    auth: true,
-    body: {
-      collectedAmount,
-      method: "Cash",
+  await api(
+    `/api/staff/bookings/${encodeURIComponent(booking.id)}/check-out`,
+    {
+      method: "POST",
+      auth: true,
+      body: {
+        collectedAmount,
+        method: "Cash",
+      },
     },
-  });
+  );
 }
 
 async function cancelBooking(booking) {

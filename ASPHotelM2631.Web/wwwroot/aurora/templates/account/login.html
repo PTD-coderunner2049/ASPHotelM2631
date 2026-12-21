@@ -1,12 +1,15 @@
 <div class="auth-head">
   <h1>Đăng nhập</h1>
-  <p>Nhập email và mật khẩu để truy cập tài khoản của bạn.</p>
+  <p>Nhập email hoặc số điện thoại và mật khẩu để truy cập tài khoản của bạn.</p>
 </div>
 <form class="auth-form" data-action="login">
-  <label>Email<input name="email" type="email" value="{{email}}" autocomplete="email" required></label>
+  <label>Email hoặc số điện thoại<input name="email" type="text" value="{{email}}" autocomplete="username" required></label>
   <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
   <button class="auth-submit primary">Đăng nhập</button>
 </form>
 <div class="auth-footer-switch">Chưa có tài khoản?
   <button type="button" class="link-btn" data-click="go" data-id="1">Đăng ký ngay</button>
+</div>
+<div class="auth-footer-switch">
+  <button type="button" class="link-btn" data-click="go" data-id="3">Quên mật khẩu?</button>
 </div>

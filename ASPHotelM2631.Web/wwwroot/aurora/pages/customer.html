@@ -8,6 +8,22 @@
     <link rel="stylesheet" href="../css/customer.css" />
   </head>
   <body data-role="customer">
+    <!--
+      Bảng tra cứu: số sau # -> file dựng trang -> file HTML giao diện.
+      #0 Trang chủ          ../js/customer/room-pages.js -> ../templates/customer/home.html
+      #1 Tìm phòng          ../js/customer/room-pages.js -> ../templates/customer/results.html
+      #2 Chi tiết phòng     ../js/customer/room-pages.js -> ../templates/customer/room-detail.html
+      #3 Đặt phòng          ../js/customer/booking-pages.js -> ../templates/customer/booking-create.html
+      #4 Booking của tôi    ../js/customer/booking-pages.js -> ../templates/customer/booking-list.html
+      #5 Chi tiết booking   ../js/customer/booking-pages.js -> ../templates/customer/booking-detail.html
+      #6 Thanh toán         ../js/customer/booking-pages.js -> ../templates/customer/booking-payment.html
+      #7 Kết quả thanh toán ../js/customer/booking-pages.js -> ../templates/customer/booking-payment-result.html
+      #0 và #1 dùng thêm search-form.html, filter-form.html, room-card.html khi cần.
+      Bảng, nút và trạng thái trống dùng hàm giao diện chung trong ../js/core/ui.js.
+
+      Tên và thứ tự trang ở ../js/core/config.js. app.js đọc # rồi gọi
+      customer/views.js; các file trên mới quyết định bố cục thực tế.
+    -->
     <header class="top">
       <a class="brand" href="customer.html">aurora<span>hotel.</span></a>
       <nav class="nav" aria-label="Khách hàng">
@@ -18,7 +34,6 @@
       <div class="actions" id="identity"></div>
     </header>
     <div id="app"></div>
-    <!-- Bố cục tìm phòng và thẻ phòng: ../templates/customer/ -->
     <footer>Aurora Hotel · Dữ liệu từ hệ thống quản lý khách sạn</footer>
     <script type="module" src="../js/app.js"></script>
   </body>

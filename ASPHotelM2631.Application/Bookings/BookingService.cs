@@ -15,10 +15,20 @@ public sealed class BookingService(IBookingStore store) : IBookingService
         var error = StayRules.Validate(r.CheckIn, r.CheckOut, r.Guests, out var nights);
         if (error is not null) return Task.FromResult(Invalid(error));
 
+        // Kỳ ở và công suất vẫn tính theo đêm; giờ nhận/trả là mốc dự kiến.
+        // Giới hạn trả trước 12:00, nhận từ 14:00 để hai booking nối ngày
+        // không có thời gian phòng bị chiếm chồng lên nhau và còn thời gian dọn.
+        var checkInTime = r.CheckInTime ?? new TimeOnly(14, 0);
+        var checkOutTime = r.CheckOutTime ?? new TimeOnly(12, 0);
+        if (checkInTime < new TimeOnly(14, 0) || checkInTime > new TimeOnly(23, 0)
+            || checkOutTime < new TimeOnly(6, 0) || checkOutTime > new TimeOnly(12, 0))
+            return Task.FromResult(Invalid("Giờ nhận phòng phải từ 14:00 đến 23:00; giờ trả phòng từ 06:00 đến 12:00."));
+
         // Store sẽ khóa loại phòng, đếm công suất từng đêm trong transaction,
         // chụp giá tại lúc đặt và tạo booking Held có thời hạn giữ chỗ.
         return store.CreateHoldAsync(userId,
-            new NewBooking(r.RoomTypeId, r.CheckIn.Value, r.CheckOut.Value, r.Guests, nights),
+            new NewBooking(r.RoomTypeId, r.CheckIn.Value, r.CheckOut.Value, r.Guests, nights,
+                checkInTime, checkOutTime),
             DateTime.UtcNow);
     }
 

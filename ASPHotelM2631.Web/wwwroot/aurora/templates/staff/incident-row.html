@@ -4,8 +4,8 @@
   <td>
     <div class="incident-meta">Gửi lúc {{createdAt}} · Khóa phòng: {{blocksRoom}}</div>
     <strong>{{category}}</strong>
-    {{description}}
-    {{resolution}}
+    <p class="incident-description" {{descriptionHidden}}>{{description}}</p>
+    <div class="incident-resolution" {{resolutionHidden}}>Đã xử lý: {{resolution}}</div>
   </td>
   <td>{{status}}</td>
   <td>{{action}}</td>

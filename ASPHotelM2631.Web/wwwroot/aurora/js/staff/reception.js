@@ -14,14 +14,17 @@ function moveModal(booking, ctx) {
   const rooms = ctx.moveRooms ?? roomOptions(String(booking.roomId));
   const body = rooms.length
     ? renderTemplate("reception-move-form", { options: optionsForRooms(rooms) })
-    : '<p class="muted">Không có phòng nào khác đang hoạt động phù hợp.</p>';
+    : "";
 
   return renderTemplate("reception-move-modal", {
     code: esc(booking.id),
     room: esc(booking.room),
     start: esc(booking.start),
     end: esc(booking.end),
+    checkInTime: esc(booking.checkInTime),
+    checkOutTime: esc(booking.checkOutTime),
     body,
+    emptyHidden: rooms.length ? "hidden" : "",
   });
 }
 

@@ -26,10 +26,13 @@ export async function confirmBooking(id, dependencies) {
 }
 
 export async function payBooking(id) {
-  const result = await api(`/api/bookings/${encodeURIComponent(id)}/payments`, {
-    method: "POST",
-    auth: true,
-  });
+  const result = await api(
+    `/api/bookings/${encodeURIComponent(id)}/payments`,
+    {
+      method: "POST",
+      auth: true,
+    },
+  );
 
   location.href = result.paymentUrl;
 }

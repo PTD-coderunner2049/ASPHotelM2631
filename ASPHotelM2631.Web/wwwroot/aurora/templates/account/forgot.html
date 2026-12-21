@@ -1,0 +1,16 @@
+<div class="auth-head">
+  <h1>Quên mật khẩu</h1>
+  <p>Nhập email đã lưu để nhận mã OTP. Mã có hiệu lực 5 phút.</p>
+</div>
+<form class="auth-form" data-action="forgotCode">
+  <label>Email<input name="email" type="email" value="{{email}}" autocomplete="email" required></label>
+  <button class="auth-submit primary">Gửi mã OTP</button>
+</form>
+<form class="auth-form" data-action="forgotConfirm">
+  <label>Email<input name="email" type="email" value="{{email}}" autocomplete="email" required></label>
+  <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+  <label>Mật khẩu mới<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+  <label>Nhập lại mật khẩu<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+  <button class="auth-submit primary">Đặt lại mật khẩu</button>
+</form>
+<div class="auth-footer-switch"><button type="button" class="link-btn" data-click="go" data-id="0">Quay lại đăng nhập</button></div>

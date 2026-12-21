@@ -16,6 +16,10 @@ public class Booking
     public Room? Room { get; set; }
     public DateOnly CheckInDate { get; set; }
     public DateOnly CheckOutDate { get; set; }
+    // Giờ dự kiến theo giờ địa phương khách sạn. Dữ liệu cũ được migration gán
+    // 14:00/12:00; ActualCheckIn/ActualCheckOut bên dưới là thời điểm thực tế.
+    public TimeOnly CheckInTime { get; set; } = new(14, 0);
+    public TimeOnly CheckOutTime { get; set; } = new(12, 0);
     public int GuestCount { get; set; }
     public decimal NightlyRate { get; set; }
     public decimal TotalAmount { get; set; }

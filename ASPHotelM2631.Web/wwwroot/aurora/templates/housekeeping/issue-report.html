@@ -1,7 +1,7 @@
 <article class="incident-report">
   <div class="incident-meta">Phiếu #{{id}} · {{createdAt}} · {{status}}</div>
   <strong>{{category}}</strong>
-  {{description}}
+  <p class="incident-description" {{descriptionHidden}}>{{description}}</p>
   <p class="incident-meta">Cần khóa phòng: {{blocksRoom}}</p>
-  {{resolution}}
+  <p class="incident-resolution" {{resolutionHidden}}>Đã xử lý: {{resolution}}</p>
 </article>

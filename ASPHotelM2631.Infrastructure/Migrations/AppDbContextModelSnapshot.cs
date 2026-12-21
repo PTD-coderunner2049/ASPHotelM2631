@@ -91,8 +91,18 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<DateOnly>("CheckInDate")
                         .HasColumnType("date");
 
+                    b.Property<TimeOnly>("CheckInTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(14, 0, 0));
+
                     b.Property<DateOnly>("CheckOutDate")
                         .HasColumnType("date");
+
+                    b.Property<TimeOnly>("CheckOutTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(12, 0, 0));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -551,6 +561,51 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ASPHotelM2631.Infrastructure.Identity.Accounts.AccountActionCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TargetEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Purpose", "CreatedAt");
+
+                    b.ToTable("AccountActionCodes");
+                });
+
             modelBuilder.Entity("ASPHotelM2631.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -905,6 +960,15 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("ASPHotelM2631.Infrastructure.Identity.Accounts.AccountActionCode", b =>
+                {
+                    b.HasOne("ASPHotelM2631.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ASPHotelM2631.Infrastructure.Identity.EmailOtp", b =>

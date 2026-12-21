@@ -8,12 +8,20 @@
     <link rel="stylesheet" href="../css/customer.css" />
   </head>
   <body data-role="account">
+    <!--
+      Bảng tra cứu: # -> file dựng trang -> template HTML.
+      #0 Đăng nhập      ../js/customer/account.js -> ../templates/account/login.html
+      #1 Đăng ký        ../js/customer/account.js -> ../templates/account/register.html
+      #2 Xác thực OTP   ../js/customer/account.js -> ../templates/account/otp.html
+      #3 Quên mật khẩu   ../js/customer/account.js -> ../templates/account/forgot.html
+      Cả ba dùng ../templates/account/shell.html và aside.html;
+      #0, #1 còn dùng tabs.html. Tên trang nằm ở ../js/core/config.js.
+    -->
     <header class="top">
       <a class="brand" href="customer.html">aurora<span>hotel.</span></a>
       <div class="actions" id="identity"></div>
     </header>
     <div id="app"></div>
-    <!-- Bố cục đăng nhập, đăng ký và OTP: ../templates/account/ -->
     <footer>Aurora Hotel · Dữ liệu từ hệ thống quản lý khách sạn</footer>
     <script type="module" src="../js/app.js"></script>
   </body>

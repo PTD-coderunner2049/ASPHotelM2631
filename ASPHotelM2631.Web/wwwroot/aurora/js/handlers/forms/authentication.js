@@ -40,7 +40,9 @@ export async function register(values, dependencies) {
   });
 
   dependencies.ctx.email = values.email;
-  toast("Đã gửi mã OTP tới email đăng ký. Nhập mã OTP bên dưới để xác thực.");
+  toast(
+    "Đã gửi mã OTP tới email đăng ký. Nhập mã OTP bên dưới để xác thực.",
+  );
 }
 
 async function verifyOtp(email, otp, dependencies) {
@@ -58,4 +60,24 @@ async function verifyOtp(email, otp, dependencies) {
 
 export function submitOtp(values, dependencies) {
   return verifyOtp(values.email, values.otp, dependencies);
+}
+
+export async function forgotCode(values, dependencies) {
+  await api("/api/password-resets", {
+    method: "POST",
+    body: { email: values.email },
+  });
+  dependencies.ctx.email = values.email;
+  toast("Nếu email có tài khoản, mã OTP đã được gửi.");
+}
+
+export async function forgotConfirm(values, dependencies) {
+  if (values.newPassword !== values.confirmPassword)
+    throw new Error("Hai mật khẩu không khớp.");
+  await api("/api/password-resets/confirm", {
+    method: "POST",
+    body: { email: values.email, code: values.code, newPassword: values.newPassword },
+  });
+  dependencies.go(0);
+  toast("Đã đặt lại mật khẩu. Hãy đăng nhập.");
 }

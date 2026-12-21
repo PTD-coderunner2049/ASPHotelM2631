@@ -11,9 +11,8 @@ public sealed class RoomPreparationWorker(
     {
         // F551: đây là tác vụ chạy nền, không phải endpoint. Nó tự đổi Rooms.Status
         // để GET /api/housekeeping/rooms thấy phòng cần dọn đúng thời điểm.
-        // Cấu hình nằm ở appsettings: CheckInTime là giờ địa phương của khách sạn,
-        // PreparationLeadMinutes là số phút bắt đầu chuẩn bị trước giờ check-in.
-        // Có thể chỉnh giờ check-in và khoảng chuẩn bị trong cấu hình Housekeeping.
+        // PreparationLeadMinutes là khoảng chuẩn bị trước giờ check-in của từng booking.
+        // CheckInTime trong cấu hình chỉ là giá trị dự phòng cho dữ liệu cũ chưa có giờ.
         var checkInText = configuration["Housekeeping:CheckInTime"];
         var checkInTime = TimeOnly.TryParseExact(checkInText, "HH:mm", out var parsed)
             ? parsed

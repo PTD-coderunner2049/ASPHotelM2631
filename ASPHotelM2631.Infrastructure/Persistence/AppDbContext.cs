@@ -1,5 +1,6 @@
 using ASPHotelM2631.Domain.Entities;
 using ASPHotelM2631.Infrastructure.Identity;
+using ASPHotelM2631.Infrastructure.Identity.Accounts;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<EmailOtp> EmailOtps => Set<EmailOtp>();
+    public DbSet<AccountActionCode> AccountActionCodes => Set<AccountActionCode>();
     public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
     public DbSet<SeasonalRate> SeasonalRates => Set<SeasonalRate>();
@@ -34,6 +36,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(otp => otp.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AccountActionCode>(entity =>
+        {
+            entity.HasKey(code => code.Id);
+            entity.Property(code => code.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(code => code.Purpose).HasMaxLength(32).IsRequired();
+            entity.Property(code => code.TargetEmail).HasMaxLength(256).IsRequired();
+            entity.Property(code => code.CodeHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(code => new { code.UserId, code.Purpose, code.CreatedAt });
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(code => code.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -113,6 +127,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .HasMaxLength(20)
                 .IsRequired();
             entity.Property(booking => booking.Source).HasMaxLength(20).IsRequired();
+            entity.Property(booking => booking.CheckInTime).HasColumnType("time").HasDefaultValue(new TimeOnly(14, 0));
+            entity.Property(booking => booking.CheckOutTime).HasColumnType("time").HasDefaultValue(new TimeOnly(12, 0));
             entity.Property(booking => booking.CancelReason).HasMaxLength(200);
             entity.Property(booking => booking.CounterCreatedByUserId).HasMaxLength(450);
             entity.Property(booking => booking.NightlyRate).HasPrecision(18, 2);

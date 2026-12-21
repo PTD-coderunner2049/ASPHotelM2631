@@ -17,17 +17,20 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
 
     private sealed record Row(
         string Code, int RoomTypeId, string RoomTypeName, DateOnly CheckInDate, DateOnly CheckOutDate,
+        TimeOnly CheckInTime, TimeOnly CheckOutTime,
         int GuestCount, decimal NightlyRate, decimal TotalAmount, BookingStatus Status,
         DateTime? HoldExpiresAt, DateTime CreatedAt);
 
     private static readonly Expression<Func<Booking, Row>> ToRow = b => new Row(
         b.Code, b.RoomTypeId, b.RoomType.Name, b.CheckInDate, b.CheckOutDate,
+        b.CheckInTime, b.CheckOutTime,
         b.GuestCount, b.NightlyRate, b.TotalAmount, b.Status, b.HoldExpiresAt, b.CreatedAt);
 
     // Held mà đã quá hạn thì hiển thị là Expired
     private static BookingDto Map(Row r, DateTime now) => new(
         r.Code, r.RoomTypeId, r.RoomTypeName, r.CheckInDate, r.CheckOutDate,
-        r.CheckOutDate.DayNumber - r.CheckInDate.DayNumber, r.GuestCount, r.NightlyRate, r.TotalAmount,
+        r.CheckOutDate.DayNumber - r.CheckInDate.DayNumber, r.GuestCount,
+        r.CheckInTime, r.CheckOutTime, r.NightlyRate, r.TotalAmount,
         r.Status == BookingStatus.Held && r.HoldExpiresAt <= now ? "Expired" : r.Status.ToString(),
         r.HoldExpiresAt, r.CreatedAt);
 
@@ -87,6 +90,10 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
                     RoomTypeId = n.RoomTypeId,
                     CheckInDate = n.CheckIn,
                     CheckOutDate = n.CheckOut,
+                    // Giờ do khách chọn được lưu cùng booking Held và trả lại ở DTO;
+                    // worker buồng phòng đọc CheckInTime khi booking đã Confirmed.
+                    CheckInTime = n.CheckInTime,
+                    CheckOutTime = n.CheckOutTime,
                     GuestCount = n.Guests,
                     NightlyRate = type.BasePrice,                       // chụp giá lúc đặt
                     TotalAmount = type.BasePrice * n.Nights,

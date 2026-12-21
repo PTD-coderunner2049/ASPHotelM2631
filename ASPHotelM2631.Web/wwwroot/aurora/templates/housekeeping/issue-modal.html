@@ -5,9 +5,9 @@
       <button type="button" class="secondary" data-click="closeIssueModal" data-id="">Đóng</button>
     </div>
     <p class="muted">Phiếu được lưu trong hệ thống để lễ tân và quản lý theo dõi, xử lý.</p>
-    {{receipt}}
-    {{reports}}
-    {{lockNotice}}
+    <p class="incident-receipt" {{receiptHidden}}>Phiếu #{{receiptId}} đã lưu và có trên màn hình lễ tân, quản lý.</p>
+    <section class="incident-history" {{historyHidden}}><h3>Phiếu báo cáo đã lưu</h3>{{reports}}</section>
+    <p class="incident-receipt" {{lockHidden}}>Phòng đang có phiếu #{{openId}} chờ xử lý. Sau khi lễ tân hoặc quản lý xử lý xong, bạn có thể gửi phiếu mới.</p>
     <form data-action="issue" {{formHidden}}>
       <div class="formgrid">
         <input type="hidden" name="roomId" value="{{id}}">

@@ -19,10 +19,10 @@ export function incidentPanel(readOnly = false) {
     createdAt: esc(new Date(issue.createdAt).toLocaleString("vi-VN")),
     blocksRoom: issue.blocksRoom ? "Có" : "Không",
     category: esc(issue.category || "Khác"),
-    description: issue.description
-      ? `<p class="incident-description">${esc(issue.description)}</p>` : "",
-    resolution: issue.resolution
-      ? `<div class="incident-resolution">Đã xử lý: ${esc(issue.resolution)}</div>` : "",
+    description: esc(issue.description),
+    descriptionHidden: issue.description ? "" : "hidden",
+    resolution: esc(issue.resolution),
+    resolutionHidden: issue.resolution ? "" : "hidden",
     status: pill(issue.status),
     action: !readOnly && issue.status === "Mở"
       ? renderTemplate("staff-incident-action", { id: esc(issue.id) })
@@ -38,7 +38,7 @@ export function bookingTable() {
     code: esc(booking.id),
     guest: esc(booking.guest),
     room: esc(booking.room),
-    dates: `${esc(booking.start)} / ${esc(booking.end)}`,
+    dates: `${esc(booking.start)} ${esc(booking.checkInTime)} / ${esc(booking.end)} ${esc(booking.checkOutTime)}`,
     status: pill(booking.status),
   })).join("");
   return renderTemplate("staff-booking-table", {

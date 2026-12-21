@@ -8,6 +8,17 @@
     <link rel="stylesheet" href="../css/staff.css" />
   </head>
   <body data-role="reception">
+    <!--
+      Bảng tra cứu: # -> file dựng trang -> template HTML.
+      #0 Tổng quan          ../js/staff/reception.js -> ../templates/staff/dashboard.html
+      #1 Đặt phòng tại quầy ../js/staff/reception.js -> ../templates/reception/walkin.html
+      #2 Danh sách booking  ../js/staff/reception.js -> ../templates/reception/booking-list.html
+      #3 Sự cố phòng        ../js/staff/reception.js -> ../templates/staff/incident-panel.html
+      Mở một booking ở #2: ../templates/reception/booking-detail.html;
+      nút đổi phòng mở ../templates/reception/move-modal.html.
+      Bảng/dòng dữ liệu dùng ../templates/staff/ và ../js/staff/shared.js.
+      Tên và thứ tự trang nằm ở ../js/core/config.js.
+    -->
     <div class="shell">
       <aside class="sidebar">
         <span class="brand">aurora<span>hotel.</span></span>
@@ -25,7 +36,6 @@
           <div class="actions" id="identity"></div>
         </header>
         <div id="app"></div>
-        <!-- Bố cục từng màn hình: ../templates/reception/ và ../templates/staff/ -->
       </main>
     </div>
     <script type="module" src="../js/app.js"></script>

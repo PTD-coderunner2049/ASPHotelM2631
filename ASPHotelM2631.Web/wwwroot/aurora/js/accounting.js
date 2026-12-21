@@ -2,22 +2,27 @@ import { api, clearSession, getSession, query } from "./core/api.js";
 import { esc, money } from "./core/store.js";
 import { table, pill, toast } from "./core/ui.js";
 import { loadTemplates, renderTemplate } from "./core/templates.js";
+import { roles } from "./core/config.js";
 import { downloadInvoicePdf } from "./accounting-pdf.js";
 
 const app = document.getElementById("app");
 const session = getSession();
-const page = document.body.dataset.accountingPage || "invoices";
 const codeState = { code: "", bill: null, services: [] };
 const today = new Date().toISOString().slice(0, 10);
+let templatesReady = false;
 
-function layout(content) {
+function currentPageIndex() {
+  const index = Number(location.hash.slice(1));
+  return Number.isInteger(index) && index >= 0 && index < roles.accounting[1].length ? index : 0;
+}
+
+function layout(content, pageIndex = currentPageIndex()) {
   const name = session?.user?.fullName || "Kế toán";
   document.getElementById("accounting-name").textContent = name;
-  document.getElementById("accounting-title").textContent = {
-    invoices: "Hóa đơn và thanh toán",
-    revenue: "Báo cáo doanh thu",
-    reconciliation: "Đối soát giao dịch Stripe",
-  }[page] || "Kế toán";
+  document.getElementById("accounting-title").textContent = roles.accounting[1][pageIndex];
+  document.querySelectorAll("[data-page]").forEach((link) => {
+    link.classList.toggle("active", Number(link.dataset.page) === pageIndex);
+  });
   app.innerHTML = content;
 }
 
@@ -99,27 +104,36 @@ function billView(bill) {
 async function loadBill(code) {
   codeState.code = code.trim().toUpperCase();
   codeState.bill = await api(`/api/accounting/bookings/${encodeURIComponent(codeState.code)}/bill`, { auth: true });
-  document.getElementById("bill").innerHTML = billView(codeState.bill);
+  const bill = document.getElementById("bill");
+  if (!bill) return;
+  bill.innerHTML = billView(codeState.bill);
   document.getElementById("booking-code").value = codeState.code;
 }
 
 async function refreshInvoices() {
   const items = await api("/api/accounting/invoices", { auth: true });
-  document.getElementById("invoice-list").innerHTML = invoiceRows(items);
+  const list = document.getElementById("invoice-list");
+  if (list) list.innerHTML = invoiceRows(items);
 }
 
 async function refreshRevenue() {
   const form = document.getElementById("revenue-form");
   const values = Object.fromEntries(new FormData(form));
   const report = await api(`/api/accounting/revenue${query(values)}`, { auth: true });
-  document.getElementById("revenue-result").innerHTML =
-    `<p><strong>Tổng thu: ${money(report.total)}</strong> · ${report.transactionCount} giao dịch</p>` +
+  const result = document.getElementById("revenue-result");
+  if (!result) return;
+  result.hidden = false;
+  document.getElementById("revenue-total").textContent = money(report.total);
+  document.getElementById("revenue-count").textContent = report.transactionCount;
+  document.getElementById("revenue-table").innerHTML =
     table(["Ngày", "Doanh thu"], report.daily.map((item) => [esc(item.date), money(item.amount)]));
 }
 
 async function refreshReconciliation() {
   const rows = await api("/api/accounting/reconciliation", { auth: true });
-  document.getElementById("reconciliation-result").innerHTML = table(
+  const result = document.getElementById("reconciliation-result");
+  if (!result) return;
+  result.innerHTML = table(
     ["Booking", "Mã giao dịch", "Mã Stripe", "Số tiền", "Trạng thái", "Đối soát"],
     rows.map((item) => [
       esc(item.code), esc(item.txnRef), esc(item.gatewayRef || "—"),
@@ -128,21 +142,23 @@ async function refreshReconciliation() {
   );
 }
 
-async function start() {
-  await loadTemplates("accounting");
+async function showPage() {
+  const pageIndex = currentPageIndex();
   if (!session || !["KeToan", "Admin"].includes(session.user?.role)) {
-    layout(renderTemplate("accounting-login"));
+    layout(renderTemplate("accounting-login"), pageIndex);
     return;
   }
-  if (page === "invoices") {
-    layout(renderTemplate("accounting-invoices", { emptyBill: billView(null) }));
+  if (pageIndex === 0) {
+    layout(renderTemplate("accounting-invoices", { emptyBill: billView(null) }), pageIndex);
     codeState.services = await api("/api/services");
+    if (currentPageIndex() !== pageIndex) return;
     await refreshInvoices();
+    if (codeState.code) await loadBill(codeState.code);
     return;
   }
 
-  if (page === "revenue") {
-    layout(renderTemplate("accounting-revenue", { today }));
+  if (pageIndex === 1) {
+    layout(renderTemplate("accounting-revenue", { today }), pageIndex);
     const from = new Date();
     from.setDate(from.getDate() - 30);
     document.querySelector('[name="from"]').value = from.toISOString().slice(0, 10);
@@ -150,8 +166,18 @@ async function start() {
     return;
   }
 
-  layout(renderTemplate("accounting-reconciliation"));
+  layout(renderTemplate("accounting-reconciliation"), pageIndex);
 }
+
+async function start() {
+  await loadTemplates("accounting");
+  templatesReady = true;
+  await showPage();
+}
+
+window.addEventListener("hashchange", () => {
+  if (templatesReady) showPage().catch((error) => toast(error.message));
+});
 
 app.addEventListener("click", async (event) => {
   const button = event.target.closest("button");

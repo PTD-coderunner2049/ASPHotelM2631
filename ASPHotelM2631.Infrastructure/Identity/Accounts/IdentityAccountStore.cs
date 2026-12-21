@@ -92,7 +92,10 @@ public sealed class IdentityAccountStore(
     {
         // F121: tìm user bằng identifier chuẩn hóa; CheckPasswordSignInAsync xác minh
         // password hash và tăng số lần sai để kích hoạt lockout khi cần.
-        var user = await users.FindByNameAsync(identifier);
+        // Tài khoản đăng ký bằng số điện thoại vẫn giữ số làm UserName sau khi thêm email.
+        // Cho phép đăng nhập bằng email đã xác thực hoặc tên đăng nhập ban đầu.
+        var user = await users.FindByNameAsync(identifier)
+            ?? (identifier.Contains('@') ? await users.FindByEmailAsync(identifier) : null);
         if (user is null || !user.IsActive) return AuthenticationStatus.InvalidCredentials;
 
         var result = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);

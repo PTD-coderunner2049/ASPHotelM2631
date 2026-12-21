@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Aurora | Tài khoản của tôi</title>
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/customer.css" />
+    <link rel="stylesheet" href="../css/profile.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="customer.html">aurora<span>hotel.</span></a>
+      <div class="actions"><a class="btn-link secondary" id="back" href="customer.html">Quay lại</a></div>
+    </header>
+    <main class="container profile-main">
+      <section class="panel">
+        <h1>Tài khoản của tôi</h1>
+        <p id="profile-info" class="muted">Đang tải...</p>
+        <p id="message" class="profile-message" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel" id="customer-only" hidden>
+        <h2>Đổi tên hiển thị</h2>
+        <form data-action="name" class="formgrid">
+          <label>Tên mới<input name="fullName" maxlength="150" required></label>
+          <button>Lưu tên</button>
+        </form>
+        <h2>Đổi email</h2>
+        <p class="muted">Mã xác nhận được gửi tới email mới. Sau khi đổi, bạn cần đăng nhập lại.</p>
+        <form data-action="emailCode" class="formgrid">
+          <label>Email mới<input name="newEmail" type="email" required></label>
+          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+          <button>Gửi mã OTP</button>
+        </form>
+        <form data-action="emailChange" class="formgrid">
+          <label>Email mới<input name="newEmail" type="email" required></label>
+          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+          <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button>Xác nhận đổi email</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Đổi mật khẩu</h2>
+        <p class="muted">Mã OTP được gửi tới email đang lưu. Nhân viên chỉ có quyền đổi mật khẩu tại trang này.</p>
+        <form data-action="passwordCode" class="formgrid">
+          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+          <button>Gửi mã OTP</button>
+        </form>
+        <form data-action="passwordChange" class="formgrid">
+          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+          <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+          <label>Mật khẩu mới<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label>Nhập lại mật khẩu<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+          <button>Xác nhận đổi mật khẩu</button>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="../js/profile.js"></script>
+  </body>
+</html>

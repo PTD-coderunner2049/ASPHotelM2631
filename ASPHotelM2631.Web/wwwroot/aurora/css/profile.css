@@ -1,0 +1,25 @@
+.profile-main {
+  max-width: 900px;
+  padding-top: 32px;
+  padding-bottom: 48px;
+}
+
+.profile-main .panel + .panel {
+  margin-top: 24px;
+}
+
+.profile-main h2 {
+  margin-top: 24px;
+}
+
+.profile-message {
+  color: #067647;
+}
+
+.profile-message[data-error="true"] {
+  color: #b42318;
+}
+
+.profile-main [hidden] {
+  display: none !important;
+}

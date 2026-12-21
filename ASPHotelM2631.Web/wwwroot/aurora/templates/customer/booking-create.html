@@ -1,0 +1,16 @@
+<div class="container">
+  <section class="panel">
+    <h2>Thông tin đặt phòng</h2>
+    <p>{{roomName}} · {{price}} / đêm</p>
+    <form data-action="book">
+      <div class="formgrid">
+        <label>Nhận phòng<input name="start" type="date" value="{{start}}" required min="{{minStart}}"></label>
+        <label>Giờ nhận phòng<input name="checkInTime" type="time" value="{{checkInTime}}" min="14:00" max="23:00" required></label>
+        <label>Trả phòng<input name="end" type="date" value="{{end}}" required></label>
+        <label>Giờ trả phòng<input name="checkOutTime" type="time" value="{{checkOutTime}}" min="06:00" max="12:00" required></label>
+        <label>Số khách<select name="guests">{{guestOptions}}</select></label>
+      </div>
+      <button>Xác nhận đặt phòng</button>
+    </form>
+  </section>
+</div>

@@ -8,6 +8,18 @@
     <link rel="stylesheet" href="../css/staff.css" />
   </head>
   <body data-role="admin">
+    <!--
+      Bảng tra cứu: # -> file dựng trang -> template HTML.
+      #0 Tổng quan    ../js/admin/views.js -> ../templates/staff/dashboard.html
+      #1 Loại phòng  ../js/admin/views.js -> ../templates/admin/catalog.html, form-types.html
+      #2 Phòng       ../js/admin/views.js -> ../templates/admin/catalog.html, form-rooms.html
+      #3 Dịch vụ     ../js/admin/views.js -> ../templates/admin/catalog.html, form-services.html
+      #4 Nhân viên   ../js/admin/views.js -> ../templates/admin/catalog.html, form-employees.html
+      #5 Sự cố phòng ../js/admin/views.js -> ../templates/staff/incident-panel.html
+      #1-#4 dùng catalog.html cho bố cục và form-*.html cho từng form;
+      #4 chỉ Admin được mở. Nút sửa/xóa dùng item-actions.html cùng thư mục.
+      Phần tổng quan/sự cố dùng ../js/staff/shared.js. Tên trang ở ../js/core/config.js.
+    -->
     <div class="shell">
       <aside class="sidebar">
         <span class="brand">aurora<span>hotel.</span></span>
@@ -27,7 +39,6 @@
           <div class="actions" id="identity"></div>
         </header>
         <div id="app"></div>
-        <!-- Bố cục từng màn hình: ../templates/admin/ và ../templates/staff/ -->
       </main>
     </div>
     <script type="module" src="../js/app.js"></script>
