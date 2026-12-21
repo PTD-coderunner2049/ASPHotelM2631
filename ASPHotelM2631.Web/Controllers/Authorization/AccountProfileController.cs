@@ -26,7 +26,7 @@ public sealed class AccountProfileController(
     IConfiguration configuration,
     ILogger<AccountProfileController> logger) : ControllerBase
 {
-    private const string EmailChange = "EmailChange";
+    private const string EmailChangeOld = "EmailChangeOld";
     private const string PasswordChange = "PasswordChange";
     private const string PasswordReset = "PasswordReset";
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(5);
@@ -66,11 +66,26 @@ public sealed class AccountProfileController(
         return Ok(new { fullName = name });
     }
 
-    // POST /api/account/email/code: xác minh mật khẩu hiện tại và email mới chưa ai dùng.
-    // OTP gửi tới email MỚI để chứng minh khách sở hữu địa chỉ đó trước khi đổi.
+    // Bước 1: gửi OTP tới email đang dùng để chủ tài khoản cho phép thay đổi.
     [Authorize(Roles = RoleNames.Customer)]
-    [HttpPost("email/code")]
-    public async Task<IActionResult> RequestEmailCode(ChangeEmailCodeRequest request)
+    [HttpPost("email/old/code")]
+    public async Task<IActionResult> RequestOldEmailCode(CurrentPasswordRequest request)
+    {
+        var user = await CurrentUserAsync();
+        if (user is null) return Unauthorized();
+        if (!await users.CheckPasswordAsync(user, request.CurrentPassword ?? ""))
+            return BadRequest(new { message = "Mật khẩu hiện tại không đúng." });
+        if (string.IsNullOrWhiteSpace(user.Email) || !user.EmailConfirmed)
+            return Conflict(new { message = "Tài khoản chưa có email cũ đã xác thực." });
+        if (!SmtpReady()) return MailUnavailable();
+        return await SendCodeAsync(user, EmailChangeOld, user.Email);
+    }
+
+    [Authorize(Roles = RoleNames.Customer)]
+    [HttpPut("email")]
+    // Bước 2: nhận email mới và OTP đã gửi tới email cũ. Mã đúng thì đổi email ngay,
+    // cập nhật Identity/Guest và security stamp; JWT cũ hết hiệu lực, FE đăng nhập lại.
+    public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request)
     {
         var user = await CurrentUserAsync();
         if (user is null) return Unauthorized();
@@ -83,31 +98,13 @@ public sealed class AccountProfileController(
             return Conflict(new { message = "Đây là email hiện tại." });
         if (await EmailInUseAsync(email, user.Id))
             return Conflict(new { message = "Email này đã được sử dụng." });
-        if (!SmtpReady()) return MailUnavailable();
-        return await SendCodeAsync(user, EmailChange, email);
-    }
-
-    [Authorize(Roles = RoleNames.Customer)]
-    [HttpPut("email")]
-    // PUT /api/account/email: kiểm tra lại mật khẩu + OTP gắn đúng email mới.
-    // Cập nhật Identity/Guest và security stamp; JWT cũ hết hiệu lực, FE đăng nhập lại.
-    public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request)
-    {
-        var user = await CurrentUserAsync();
-        if (user is null) return Unauthorized();
-        if (!await users.CheckPasswordAsync(user, request.CurrentPassword ?? ""))
-            return BadRequest(new { message = "Mật khẩu hiện tại không đúng." });
-        var email = IdentifierRules.Normalize(request.NewEmail);
-        if (!email.Contains('@') || !IdentifierRules.IsValid(email))
-            return BadRequest(new { message = "Email mới không hợp lệ." });
-        if (await EmailInUseAsync(email, user.Id))
-            return Conflict(new { message = "Email này đã được sử dụng." });
-
-        if (!await ConsumeCodeAsync(user.Id, EmailChange, email, request.Code))
-            return BadRequest(new { message = "Mã OTP không đúng hoặc đã hết hạn." });
+        if (string.IsNullOrWhiteSpace(user.Email) || !user.EmailConfirmed)
+            return Conflict(new { message = "Tài khoản chưa có email cũ đã xác thực." });
+        if (!await ConsumeCodeAsync(user.Id, EmailChangeOld, user.Email, request.Code))
+            return BadRequest(new { message = "Mã OTP email cũ không đúng hoặc đã hết hạn." });
         await using var tx = await db.Database.BeginTransactionAsync();
         user.Email = email;
-        user.EmailConfirmed = true; // mã đã được gửi và xác nhận tại email mới
+        user.EmailConfirmed = true; // đổi địa chỉ sau khi xác thực OTP email cũ theo luồng đã chọn
         // Tài khoản đăng nhập bằng email đổi luôn UserName; tài khoản đăng nhập
         // bằng số điện thoại vẫn giữ số cũ làm tên đăng nhập.
         if (user.UserName?.Contains('@') == true) user.UserName = email;
@@ -331,7 +328,6 @@ public sealed class AccountProfileController(
 }
 
 public sealed record ChangeNameRequest(string? FullName);
-public sealed record ChangeEmailCodeRequest(string? NewEmail, string? CurrentPassword);
 public sealed record ChangeEmailRequest(string? NewEmail, string? CurrentPassword, string? Code);
 public sealed record CurrentPasswordRequest(string? CurrentPassword);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword, string? Code);

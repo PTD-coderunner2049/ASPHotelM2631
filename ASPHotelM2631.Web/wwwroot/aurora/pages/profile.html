@@ -26,17 +26,16 @@
           <button>Lưu tên</button>
         </form>
         <h2>Đổi email</h2>
-        <p class="muted">Mã xác nhận được gửi tới email mới. Sau khi đổi, bạn cần đăng nhập lại.</p>
-        <form data-action="emailCode" class="formgrid">
-          <label>Email mới<input name="newEmail" type="email" required></label>
+        <p class="muted">Mã OTP được gửi tới email hiện tại. Nhập mã cùng email mới để đổi ngay; sau đó bạn cần đăng nhập lại.</p>
+        <form data-action="emailOldCode" class="formgrid">
           <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <button>Gửi mã OTP</button>
+          <button>Gửi mã tới email cũ</button>
         </form>
         <form data-action="emailChange" class="formgrid">
           <label>Email mới<input name="newEmail" type="email" required></label>
           <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
-          <button>Xác nhận đổi email</button>
+          <label>Mã từ email cũ<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button>Xác nhận và đổi email</button>
         </form>
       </section>
       <section class="panel">

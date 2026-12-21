@@ -49,11 +49,10 @@ document.addEventListener("submit", async (event) => {
         document.getElementById("profile-info").textContent = `${result.fullName} · ${currentEmail || "Chưa có email"}`;
         notice("Đã cập nhật tên.");
         break;
-      case "emailCode":
-        await api("/api/account/email/code", { method: "POST", auth: true,
-          body: { newEmail: values.newEmail, currentPassword: values.currentPassword } });
-        document.querySelector('[data-action="emailChange"] [name="newEmail"]').value = values.newEmail;
-        notice("Đã gửi mã OTP tới email mới.");
+      case "emailOldCode":
+        await api("/api/account/email/old/code", { method: "POST", auth: true,
+          body: { currentPassword: values.currentPassword } });
+        notice("Đã gửi mã OTP tới email hiện tại.");
         break;
       case "emailChange":
         await api("/api/account/email", { method: "PUT", auth: true, body: values });
