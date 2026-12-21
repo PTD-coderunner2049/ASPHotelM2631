@@ -5,6 +5,7 @@ using ASPHotelM2631.Application.Authentication;
 using ASPHotelM2631.Domain.Constants;
 using ASPHotelM2631.Infrastructure.Identity;
 using ASPHotelM2631.Infrastructure.Identity.Accounts;
+using ASPHotelM2631.Infrastructure.Identity.EmailVerification.Senders;
 using ASPHotelM2631.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -21,7 +22,7 @@ namespace ASPHotelM2631.Web.Controllers.Authorization;
 public sealed class AccountProfileController(
     UserManager<ApplicationUser> users,
     AppDbContext db,
-    IEmailSender mail,
+    SmtpEmailSender mail,
     IConfiguration configuration,
     ILogger<AccountProfileController> logger) : ControllerBase
 {
@@ -82,6 +83,7 @@ public sealed class AccountProfileController(
             return Conflict(new { message = "Đây là email hiện tại." });
         if (await EmailInUseAsync(email, user.Id))
             return Conflict(new { message = "Email này đã được sử dụng." });
+        if (!SmtpReady()) return MailUnavailable();
         return await SendCodeAsync(user, EmailChange, email);
     }
 
@@ -132,6 +134,7 @@ public sealed class AccountProfileController(
             return BadRequest(new { message = "Mật khẩu hiện tại không đúng." });
         if (string.IsNullOrWhiteSpace(user.Email))
             return Conflict(new { message = "Tài khoản chưa có email để nhận OTP." });
+        if (!SmtpReady()) return MailUnavailable();
         return await SendCodeAsync(user, PasswordChange, user.Email);
     }
 
@@ -172,6 +175,8 @@ public sealed class AccountProfileController(
         var email = IdentifierRules.Normalize(request.Email);
         if (!email.Contains('@') || !IdentifierRules.IsValid(email))
             return BadRequest(new { message = "Email không hợp lệ." });
+        // Kiểm tra cấu hình trước khi tìm user: 503 không tiết lộ email có tồn tại.
+        if (!SmtpReady()) return MailUnavailable();
         var user = await users.FindByEmailAsync(email);
         if (user is { IsActive: true, EmailConfirmed: true })
         {
@@ -220,10 +225,27 @@ public sealed class AccountProfileController(
             (user.NormalizedEmail == email.ToUpperInvariant()
                 || user.NormalizedUserName == email.ToUpperInvariant()));
 
-    private async Task<IActionResult> SendCodeAsync(ApplicationUser user, string purpose, string email) =>
-        await IssueCodeAsync(user, purpose, email)
-            ? Accepted(new { message = "Mã OTP đã được gửi. Mã có hiệu lực 5 phút." })
-            : StatusCode(429, new { message = "Vui lòng đợi 60 giây trước khi yêu cầu mã mới." });
+    private async Task<IActionResult> SendCodeAsync(ApplicationUser user, string purpose, string email)
+    {
+        try
+        {
+            return await IssueCodeAsync(user, purpose, email)
+                ? Accepted(new { message = "Mã OTP đã được gửi qua email. Mã có hiệu lực 5 phút." })
+                : StatusCode(429, new { message = "Vui lòng đợi 60 giây trước khi yêu cầu mã mới." });
+        }
+        catch (Exception error)
+        {
+            logger.LogError(error, "Không gửi được OTP {Purpose} cho user {UserId}", purpose, user.Id);
+            return MailUnavailable();
+        }
+    }
+
+    private bool SmtpReady() =>
+        new[] { "Smtp:Host", "Smtp:From", "Smtp:User", "Smtp:Password" }
+            .All(key => !string.IsNullOrWhiteSpace(configuration[key]));
+
+    private IActionResult MailUnavailable() =>
+        StatusCode(503, new { message = "Chưa gửi được email xác nhận. Hãy kiểm tra cấu hình SMTP hoặc thử lại sau." });
 
     private async Task<bool> IssueCodeAsync(ApplicationUser user, string purpose, string email)
     {
@@ -247,16 +269,27 @@ public sealed class AccountProfileController(
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         // Chỉ lưu HMAC trong DB, không lưu OTP rõ. TargetEmail gắn mã với địa chỉ
         // nhận mã, nên không thể dùng OTP đổi email A để xác nhận email B.
-        db.AccountActionCodes.Add(new AccountActionCode
+        var entry = new AccountActionCode
         {
             UserId = user.Id, Purpose = purpose, TargetEmail = email,
             CodeHash = Hash(user.Id, purpose, email, code),
             CreatedAt = now, ExpiresAt = now + CodeLifetime
-        });
+        };
+        db.AccountActionCodes.Add(entry);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-        await mail.SendAsync(email, "Mã xác nhận tài khoản Aurora",
-            $"<p>Mã xác nhận của bạn:</p><h2>{code}</h2><p>Mã có hiệu lực 5 phút. Nếu không yêu cầu, hãy bỏ qua email này.</p>");
+        try
+        {
+            // Đây là SMTP thật; không dùng LogEmailSender cho thao tác bảo mật.
+            await mail.SendAsync(email, "Mã xác nhận tài khoản Aurora",
+                $"<p>Mã xác nhận của bạn:</p><h2>{code}</h2><p>Mã có hiệu lực 5 phút. Nếu không yêu cầu, hãy bỏ qua email này.</p>");
+        }
+        catch
+        {
+            // Mail không tới nơi thì bỏ mã vừa tạo để lần gửi lại không bị cooldown chặn.
+            await db.AccountActionCodes.Where(item => item.Id == entry.Id).ExecuteDeleteAsync();
+            throw;
+        }
         return true;
     }
 

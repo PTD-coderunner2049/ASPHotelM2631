@@ -133,6 +133,8 @@ public class Program
         // Dependency injection nối controller -> application service -> Identity/OTP/JWT store.
         builder.Services.AddSingleton<ITokenService, JwtTokenService>();
         builder.Services.AddHttpContextAccessor();
+        // OTP đổi email/mật khẩu luôn dùng SMTP thật, không dùng fallback ghi log.
+        builder.Services.AddSingleton<SmtpEmailSender>();
         builder.Services.AddScoped<IAccountStore, IdentityAccountStore>();
         builder.Services.AddScoped<IEmailVerification, EmailOtpService>();
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
