@@ -22,17 +22,19 @@
       <section class="panel">
         <h2>Đổi mật khẩu</h2>
         <p class="muted">Mã OTP được gửi tới email đang lưu trong tài khoản.</p>
-        <form data-action="passwordCode" class="formgrid">
-          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <button>Gửi mã OTP</button>
+        <form id="password-change-form">
+          <div class="formgrid">
+            <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+            <button type="button" id="send-password-otp">Gửi mã OTP</button>
+          </div>
+          <div class="formgrid">
+            <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+            <label>Mật khẩu mới<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <label>Nhập lại mật khẩu<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <button type="submit">Xác nhận đổi mật khẩu</button>
+          </div>
         </form>
-        <form data-action="passwordChange" class="formgrid">
-          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <label>Mã OTP<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
-          <label>Mật khẩu mới<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-          <label>Nhập lại mật khẩu<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-          <button>Xác nhận đổi mật khẩu</button>
-        </form>
+        <a id="login-again" class="btn-link" href="account.html#0" hidden>Đăng nhập lại</a>
       </section>
     </main>
     <script type="module" src="../js/profile.js"></script>

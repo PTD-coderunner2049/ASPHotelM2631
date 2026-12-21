@@ -143,10 +143,12 @@ public sealed class AccountProfileController(
     {
         var user = await CurrentUserAsync();
         if (user is null) return Unauthorized();
-        if (!IdentifierRules.IsStrongPassword(request.NewPassword))
-            return BadRequest(new { message = "Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ và số." });
         if (!await users.CheckPasswordAsync(user, request.CurrentPassword ?? ""))
             return BadRequest(new { message = "Mật khẩu hiện tại không đúng." });
+        if (!IdentifierRules.IsStrongPassword(request.NewPassword))
+            return BadRequest(new { message = "Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ và số." });
+        if (await users.CheckPasswordAsync(user, request.NewPassword))
+            return BadRequest(new { message = "Mật khẩu mới phải khác mật khẩu hiện tại." });
         if (string.IsNullOrWhiteSpace(user.Email))
             return Conflict(new { message = "Tài khoản chưa có email để nhận OTP." });
 

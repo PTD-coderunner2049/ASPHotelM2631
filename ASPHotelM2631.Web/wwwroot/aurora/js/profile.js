@@ -4,6 +4,8 @@ const session = getSession();
 if (!session) location.replace("account.html#0");
 const message = document.getElementById("message");
 const back = document.getElementById("back");
+const passwordForm = document.getElementById("password-change-form");
+const sendOtpButton = document.getElementById("send-password-otp");
 const routes = {
   KhachHang: "customer", LeTan: "reception", BuongPhong: "housekeeping",
   KeToan: "accounting", Manager: "admin", Admin: "admin",
@@ -24,32 +26,55 @@ if (session) {
   }
 }
 
-document.addEventListener("submit", async (event) => {
-  const form = event.target.closest("form[data-action]");
-  if (!form) return;
-  event.preventDefault();
-  const values = Object.fromEntries(new FormData(form));
-  const button = form.querySelector("button");
-  button.disabled = true;
+// Cùng một ô mật khẩu hiện tại được dùng khi xin OTP và khi xác nhận đổi mật khẩu.
+sendOtpButton.addEventListener("click", async () => {
+  const currentPassword = passwordForm.elements.currentPassword.value;
+  if (!currentPassword) {
+    notice("Vui lòng nhập mật khẩu hiện tại trước khi gửi mã OTP.", true);
+    passwordForm.elements.currentPassword.focus();
+    return;
+  }
+  sendOtpButton.disabled = true;
   try {
-    switch (form.dataset.action) {
-      case "passwordCode":
-        await api("/api/account/password/code", { method: "POST", auth: true,
-          body: { currentPassword: values.currentPassword } });
-        notice("Đã gửi mã OTP tới email đang lưu.");
-        break;
-      case "passwordChange":
-        if (values.newPassword !== values.confirmPassword) throw new Error("Hai mật khẩu không khớp.");
-        await api("/api/account/password", { method: "PUT", auth: true,
-          body: { currentPassword: values.currentPassword, newPassword: values.newPassword, code: values.code } });
-        // Đổi mật khẩu cập nhật security stamp, nên cần đăng nhập lại.
-        clearSession();
-        location.replace("account.html#0");
-        break;
-    }
+    await api("/api/account/password/code", { method: "POST", auth: true,
+      body: { currentPassword } });
+    notice("Đã gửi mã OTP tới email đang lưu. Mã có hiệu lực 5 phút.");
   } catch (error) {
     notice(error.message, true);
   } finally {
-    button.disabled = false;
+    sendOtpButton.disabled = false;
+  }
+});
+
+passwordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(passwordForm));
+  if (values.newPassword !== values.confirmPassword) {
+    notice("Mật khẩu mới và ô nhập lại không khớp.", true);
+    return;
+  }
+  if (values.newPassword.length < 8 || !/\p{L}/u.test(values.newPassword)
+      || !/\p{Nd}/u.test(values.newPassword)) {
+    notice("Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ và số.", true);
+    return;
+  }
+  if (values.newPassword === values.currentPassword) {
+    notice("Mật khẩu mới phải khác mật khẩu hiện tại.", true);
+    return;
+  }
+  const submitButton = passwordForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    await api("/api/account/password", { method: "PUT", auth: true,
+      body: { currentPassword: values.currentPassword, newPassword: values.newPassword, code: values.code } });
+    // Identity đổi security stamp; các JWT cũ bị từ chối ở lần gọi API tiếp theo.
+    clearSession();
+    passwordForm.hidden = true;
+    document.getElementById("login-again").hidden = false;
+    notice("Đổi mật khẩu thành công. Các phiên đăng nhập cũ đã hết hiệu lực. Vui lòng đăng nhập lại.");
+  } catch (error) {
+    notice(error.message, true);
+  } finally {
+    submitButton.disabled = false;
   }
 });
