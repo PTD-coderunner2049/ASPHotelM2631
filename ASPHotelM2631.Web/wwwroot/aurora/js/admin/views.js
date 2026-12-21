@@ -3,6 +3,7 @@ import { db, esc, money } from "../core/store.js";
 import { panel, table, pill } from "../core/ui.js";
 import { renderTemplate } from "../core/templates.js";
 import { wrap, dashboard, incidentPanel } from "../staff/shared.js";
+import { bookingDetailView } from "../staff/reception.js";
 
 function issueModal(ctx) {
   if (!ctx.issueRoomId) return "";
@@ -71,7 +72,11 @@ function adminForm(key, record, roomFormActive = false) {
 }
 
 export function admin(page, ctx) {
-  if (page === 0) return wrap(dashboard("admin"));
+  if (page === 0) {
+    const booking = db.bookings.find((item) => item.id === ctx.booking);
+    if (ctx.modal === "detail" && booking) return wrap(bookingDetailView(booking, ctx));
+    return wrap(dashboard("admin"));
+  }
   if (page === 5) return wrap(`${incidentPanel(ctx)}${issueModal(ctx)}`);
   if (page === 4 && getSession()?.user?.role !== "Admin") {
     return wrap(

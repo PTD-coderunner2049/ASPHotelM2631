@@ -12,6 +12,7 @@ const actions = {
   filter: customerActions.filterRooms,
   book: customerActions.bookRoom,
   walkin: receptionActions.createWalkIn,
+  "room-status": receptionActions.updateRoomStatus,
   login: authenticationActions.login,
   register: authenticationActions.register,
   otp: authenticationActions.submitOtp,

@@ -2,6 +2,7 @@ import { db, esc, money, date } from "../core/store.js";
 import { pill } from "../core/ui.js";
 import { renderTemplate } from "../core/templates.js";
 import { wrap, roomOptions, bookingTable, dashboard, incidentPanel } from "./shared.js";
+import { labelStatus } from "../core/store.js";
 
 function optionsForRooms(rooms) {
   return rooms.map((room) =>
@@ -41,7 +42,7 @@ function moveModal(booking, ctx) {
   });
 }
 
-function bookingDetailView(booking, ctx) {
+export function bookingDetailView(booking, ctx) {
   const canEdit = !["CheckedOut", "Cancelled"].includes(booking.rawStatus);
   const statusForm = canEdit ? renderTemplate("reception-change-status", {
     selectedConfirmed: booking.rawStatus === "Confirmed" ? "selected" : "",
@@ -73,9 +74,25 @@ export function reception(page, ctx) {
     start: date(),
     end: date(1),
   });
+  if (page === 4) return wrap(roomStatusView());
 
   const booking = db.bookings.find((item) => item.id === ctx.booking);
   if (ctx.modal && booking) return bookingDetailView(booking, ctx);
   if (page === 0) return wrap(dashboard("reception"));
   return renderTemplate("reception-booking-list", { table: bookingTable() });
+}
+
+function roomStatusView() {
+  const options = [
+    ["Available", "Sạch"], ["Dirty", "Cần dọn"], ["Cleaning", "Đang dọn"],
+    ["Occupied", "Đang ở"],
+  ];
+  const rows = db.rooms.map((room) => `<tr>
+    <td>${esc(room.number)}</td><td>${esc(room.name)}</td><td>${esc(room.floor)}</td>
+    <td>${esc(labelStatus(room.rawStatus || room.status))}</td>
+    <td><form data-action="room-status"><input type="hidden" name="roomId" value="${esc(room.id)}">
+      <select name="status">${options.map(([value, label]) => `<option value="${value}" ${room.rawStatus === value ? "selected" : ""}>${label}</option>`).join("")}</select>
+      <button type="submit">Cập nhật</button></form></td>
+  </tr>`).join("");
+  return `<section class="panel"><h2>Trạng thái phòng</h2><p class="muted">Lễ Tân chỉ được cập nhật trạng thái vận hành; không thể tạo, xóa hoặc khóa phòng.</p><div class="tablewrap"><table><thead><tr><th>Phòng</th><th>Loại</th><th>Tầng</th><th>Hiện tại</th><th>Cập nhật</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Chưa có dữ liệu</td></tr>'}</tbody></table></div></section>`;
 }

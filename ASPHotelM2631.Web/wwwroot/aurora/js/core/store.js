@@ -77,6 +77,7 @@ function boardRoom(item) {
     capacity: item.maxGuests || 0,
     img: type?.img,
     status: labelStatus(item.status),
+    rawStatus: item.status,
   };
 }
 

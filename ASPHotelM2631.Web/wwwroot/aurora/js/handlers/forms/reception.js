@@ -33,3 +33,12 @@ export async function createWalkIn(values, dependencies) {
   dependencies.go(2);
   toast("Đã tạo booking tại quầy.");
 }
+
+export async function updateRoomStatus(values, dependencies) {
+  await api(`/api/admin/rooms/${encodeURIComponent(values.roomId)}/status`, {
+    method: "PATCH",
+    auth: true,
+    body: { status: values.status },
+  });
+  await dependencies.reload("Đã cập nhật trạng thái phòng.");
+}
