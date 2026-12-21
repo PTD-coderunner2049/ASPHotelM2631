@@ -11,7 +11,7 @@ public sealed class RoomTypeQueries(AppDbContext db) : IRoomTypeQueries
         db.RoomTypes.AsNoTracking()
             .Where(t => t.Id == id && t.IsActive)      // loại phòng ngừng bán thì 404
             .Select(t => new RoomTypeRecord(
-                t.Id, t.Name, t.Description, t.Amenities, t.ImageUrl, t.MaxGuests, t.BasePrice))
+                t.Id, t.Name, t.Description, t.Amenities, t.ImageUrl, t.BasePrice))
             .FirstOrDefaultAsync();
 
     // Dùng cùng phép tính công suất với bước giữ chỗ để thông tin chi tiết nhất quán.

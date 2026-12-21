@@ -21,9 +21,9 @@ export const panel = (title, body) =>
 export const form = (body, action, label = "Lưu thông tin") =>
   `<form data-action="${action}"><div class="formgrid">${body}</div><button>${label}</button></form>`;
 export const table = (headers, rows) =>
-  `<div class="tablewrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${headers.length}">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
+  `<div class="tablewrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => { const cells = Array.isArray(row) ? row : row.cells; const className = Array.isArray(row) ? "" : ` class="${row.className || ""}"`; return `<tr${className}>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`; }).join("") || `<tr><td colspan="${headers.length}">Chưa có dữ liệu</td></tr>`}</tbody></table></div>`;
 export const pill = (s) =>
-  `<span class="pill ${["Sạch", "Hoàn tất", "Đã thanh toán", "Đã xác nhận"].includes(s) ? "good" : ["Sự cố", "Đã hủy"].includes(s) ? "bad" : "warn"}">${esc(s)}</span>`;
+  `<span class="pill ${["Sạch", "Hoàn tất", "Đã thanh toán", "Đã xác nhận"].includes(s) ? "good" : ["Bảo dưỡng", "Tạm thời khóa", "Đã hủy"].includes(s) ? "bad" : "warn"}">${esc(s)}</span>`;
 export const btn = (label, action, id = "", cls = "secondary") =>
   `<button type="button" class="${cls}" data-click="${action}" data-id="${esc(id)}">${label}</button>`;
 export function toast(msg) {

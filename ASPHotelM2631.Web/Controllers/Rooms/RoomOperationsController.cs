@@ -12,9 +12,9 @@ namespace ASPHotelM2631.Web.Controllers.Rooms;
 public sealed class RoomOperationsController(IRoomOperationService rooms) : ControllerBase
 {
     private const string Staff =
-        $"{RoleNames.Receptionist},{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
-    private const string Cleaners = $"{RoleNames.Housekeeping},{RoleNames.Manager},{RoleNames.Admin}";
-    private const string Resolvers = $"{RoleNames.Receptionist},{RoleNames.Manager},{RoleNames.Admin}";
+        $"{RoleNames.Receptionist},{RoleNames.Admin}";
+    private const string Cleaners = $"{RoleNames.Receptionist},{RoleNames.Admin}";
+    private const string Resolvers = $"{RoleNames.Receptionist},{RoleNames.Admin}";
 
     // Bảng phòng cho nhân viên: trạng thái hiện tại, khách đang ở và lượt đến hôm nay.
     [HttpGet("staff/rooms/board")]
@@ -45,6 +45,10 @@ public sealed class RoomOperationsController(IRoomOperationService rooms) : Cont
     [HttpGet("staff/incidents")]
     public async Task<IActionResult> Incidents([FromQuery] bool openOnly = true) =>
         Ok(await rooms.ListIncidentsAsync(openOnly));
+
+    [HttpPatch("staff/incidents/{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateIncidentRequest request) =>
+        this.ToActionResult(await rooms.UpdateAsync(id, request));
 
     [Authorize(Roles = Resolvers)]
     [HttpPost("staff/incidents/{id:int}/resolve")]

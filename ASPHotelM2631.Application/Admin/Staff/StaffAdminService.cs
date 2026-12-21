@@ -53,7 +53,7 @@ public sealed class StaffAdminService(IStaffAdminStore store) : IStaffAdminServi
     public Task<OpResult<bool>> DeleteAsync(string id) => store.DeleteAsync(id);
 
     private static bool IsStaffRole(string? role) =>
-        role is RoleNames.Receptionist or RoleNames.Housekeeping or RoleNames.Accountant or RoleNames.Manager;
+        role is RoleNames.Receptionist;
 
     private static string? Validate(string? name, string? email, string? role) =>
         string.IsNullOrWhiteSpace(name) ? "Họ tên là bắt buộc."

@@ -8,9 +8,9 @@ namespace ASPHotelM2631.Infrastructure.Persistence.Rooms;
 public sealed class RoomQueries(AppDbContext db) : IRoomQueries
 {
     private static readonly Expression<Func<Room, RoomDto>> ToDto = r => new RoomDto(
-        r.Id, r.RoomNumber, r.Floor,
+        r.Id, r.RoomNumber, r.Floor, r.MaxGuests,
         new RoomTypeDto(r.RoomType.Id, r.RoomType.Name, r.RoomType.Description,
-                        r.RoomType.Amenities, r.RoomType.ImageUrl, r.RoomType.MaxGuests,
+                        r.RoomType.Amenities, r.RoomType.ImageUrl,
                         r.RoomType.BasePrice, r.RoomType.IsActive),
         null);
 
@@ -25,7 +25,7 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
         var rooms = PublicRooms();
 
         if (c.RoomTypeId is { } typeId) rooms = rooms.Where(r => r.RoomTypeId == typeId);
-        if (c.Guests is { } guests) rooms = rooms.Where(r => r.RoomType.MaxGuests >= guests);
+        if (c.Guests is { } guests) rooms = rooms.Where(r => r.MaxGuests >= guests);
         if (c.MinPrice is { } min) rooms = rooms.Where(r => r.RoomType.BasePrice >= min);
         if (c.MaxPrice is { } max) rooms = rooms.Where(r => r.RoomType.BasePrice <= max);
 
@@ -62,6 +62,6 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
             .OrderBy(t => t.BasePrice)
             .Select(t => new RoomTypeDto(
                 t.Id, t.Name, t.Description, t.Amenities, t.ImageUrl,
-                t.MaxGuests, t.BasePrice, t.IsActive))
+                t.BasePrice, t.IsActive))
             .ToListAsync();
 }

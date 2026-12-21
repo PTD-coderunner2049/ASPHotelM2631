@@ -1,3 +1,5 @@
-<label>Số phòng<input name="number" type="text" value="{{number}}" required></label>
-<label>Tầng<input name="floor" type="number" value="{{floor}}" min="0" required></label>
-<label>Loại phòng<select name="roomTypeId">{{roomTypeOptions}}</select></label>
+<label>Số phòng<input name="number" type="text" value="{{number}}" {{numberState}} required></label>
+<label>Tầng<input name="floor" type="number" value="{{floor}}" min="0" {{formDisabled}} required></label>
+<label>Sức chứa<input name="capacity" type="number" value="{{capacity}}" min="1" {{formDisabled}} required></label>
+<label>Loại phòng<select name="roomTypeId" {{formDisabled}}>{{roomTypeOptions}}</select></label>
+<label>Trạng thái<select name="status" {{formDisabled}}>{{statusOptions}}</select></label>

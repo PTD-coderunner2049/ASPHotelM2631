@@ -1,0 +1,11 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/room-types
+method: POST
+body:
+  type: json
+  content: '{"name":"Postman Room Type","description":"Created from Postman","amenities":["Wi-Fi","Air conditioning"],"imageUrl":null,"maxGuests":2,"basePrice":600000}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 2000

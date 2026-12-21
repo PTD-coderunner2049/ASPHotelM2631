@@ -1,0 +1,12 @@
+$kind: http-request
+name: Activate/deactivate
+url: https://localhost:7069/api/admin/room-types/5/status
+method: PATCH
+body:
+  type: json
+  content: '{"isActive":false}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 3000

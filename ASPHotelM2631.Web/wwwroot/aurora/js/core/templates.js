@@ -6,6 +6,7 @@ const files = {
   staff: [
     "dashboard", "metric", "recent-bookings", "booking-table", "booking-row",
     "incident-panel", "incident-row", "incident-action",
+    "issue-modal", "issue-room-picker",
   ],
   reception: [
     "walkin", "booking-list", "booking-detail", "move-modal", "move-form",
@@ -18,7 +19,7 @@ const files = {
   ],
   admin: [
     "catalog", "issued-staff", "form-types", "form-rooms", "form-services",
-    "form-employees", "item-actions", "reset-button", "cancel-edit",
+    "form-employees", "item-actions", "reset-button", "cancel-edit", "room-create-warning", "action-warning",
   ],
   accounting: [
     "login", "invoices", "revenue", "reconciliation", "empty-bill", "bill",

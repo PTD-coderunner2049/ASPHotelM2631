@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ASPHotelM2631.Web.Controllers.Stays;
 
 [ApiController]
-[Authorize(Roles = $"{RoleNames.Receptionist},{RoleNames.Manager},{RoleNames.Admin}")]
+[Authorize(Roles = $"{RoleNames.Receptionist},{RoleNames.Admin}")]
 [Route("api/staff/bookings")]
 // Lễ tân/quản lý dùng các route này cho vòng đời lưu trú sau khi booking được tạo.
 public sealed class StaffBookingsController(IStayService stays) : ControllerBase

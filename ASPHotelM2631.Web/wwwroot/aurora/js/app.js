@@ -116,7 +116,7 @@ async function loadWalkinAvailability() {
   select.innerHTML = rooms
     .map(
       (room) =>
-        `<option value="${room.id}">${esc(room.number)} · ${esc(room.roomType)}</option>`,
+        `<option value="${room.id}">${esc(room.number)} · ${esc(room.roomType)} · tối đa ${room.maxGuests} khách</option>`,
     )
     .join("");
   if (rooms.some((room) => String(room.id) === selected))

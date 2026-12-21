@@ -24,13 +24,13 @@ public sealed class RoomDetailService(IRoomTypeQueries types) : IRoomDetailServi
                 checkIn, checkOut, nights,
                 TotalPrice: t.BasePrice * nights,
                 AvailableRooms: left,
-                CanAccommodate: r.Guests is null || r.Guests <= t.MaxGuests);
+                CanAccommodate: true);
         }
 
         var amenities = (t.Amenities ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         return new(DetailStatus.Ok, new RoomTypeDetailDto(
-            t.Id, t.Name, t.Description, amenities, t.ImageUrl, t.MaxGuests, t.BasePrice, availability));
+            t.Id, t.Name, t.Description, amenities, t.ImageUrl, t.BasePrice, availability));
     }
 }

@@ -1,0 +1,14 @@
+<div class="modal-backdrop">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="issue-room-title">
+    <div class="modal-head">
+      <h2 id="issue-room-title">Chọn phòng cần báo sự cố</h2>
+      <button type="button" class="secondary" data-click="closeIssueChooser">Đóng</button>
+    </div>
+    <form data-action="issue-room-picker">
+      <label>Phòng
+        <select name="roomId" required>{{options}}</select>
+      </label>
+      <button>Tiếp tục</button>
+    </form>
+  </div>
+</div>

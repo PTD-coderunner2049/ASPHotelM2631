@@ -333,6 +333,9 @@ namespace ASPHotelM2631.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<int>("MaxGuests")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("PreparationMarkedForDate")
                         .HasColumnType("date");
 
@@ -429,9 +432,6 @@ namespace ASPHotelM2631.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
-
-                    b.Property<int>("MaxGuests")
-                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()

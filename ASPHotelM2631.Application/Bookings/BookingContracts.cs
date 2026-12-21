@@ -10,7 +10,7 @@ public sealed class BookingException(BookingFailure failure, string message) : E
 }
 
 public sealed record AvailableRoom(int Id, string Number, int Floor, int RoomTypeId,
-    string RoomType, decimal Total);
+    string RoomType, int MaxGuests, decimal Total);
 public sealed record BookingInput(int GuestId, int RoomId, DateOnly CheckIn, DateOnly CheckOut,
     int GuestCount, string Channel);
 public sealed record BookingDetails(int Id, int GuestId, string GuestName, int RoomId, string RoomNumber,

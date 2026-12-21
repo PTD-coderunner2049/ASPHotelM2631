@@ -55,7 +55,9 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
 
                 var type = await db.RoomTypes.AsNoTracking()
                     .Where(t => t.Id == n.RoomTypeId)
-                    .Select(t => new { t.Name, t.BasePrice, t.MaxGuests })
+                    .Select(t => new { t.Name, t.BasePrice,
+                        MaxGuests = db.Rooms.Where(room => room.RoomTypeId == t.Id)
+                            .Select(room => (int?)room.MaxGuests).Max() ?? 0 })
                     .FirstAsync();
                 if (n.Guests > type.MaxGuests)
                     return new(BookingResultCode.TooManyGuests, Error: $"Loại phòng này tối đa {type.MaxGuests} khách.");

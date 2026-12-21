@@ -38,8 +38,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         {
             if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.CheckedIn))
                 return "Chỉ cập nhật khách cho đặt phòng đã xác nhận hoặc đang ở.";
-            if (request.GuestCount > booking.RoomType.MaxGuests)
-                return $"Loại phòng này tối đa {booking.RoomType.MaxGuests} khách.";
+            if (booking.Room is not null && request.GuestCount > booking.Room.MaxGuests)
+                return $"Phòng này tối đa {booking.Room.MaxGuests} khách.";
 
             var guest = await db.Guests.SingleAsync(guest => guest.GuestId == booking.GuestId);
             guest.IdNumber = request.IdNumber;

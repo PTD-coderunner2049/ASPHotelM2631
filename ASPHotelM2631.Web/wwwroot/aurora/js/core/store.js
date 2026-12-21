@@ -58,7 +58,7 @@ function publicRoom(item) {
     roomTypeId: item.roomType.id,
     name: item.roomType.name,
     price: item.roomType.pricePerNight,
-    capacity: item.roomType.maxGuests,
+    capacity: item.maxGuests,
     img: item.roomType.imageUrl,
     status: "Sạch",
     totalPrice: item.totalPrice,
@@ -74,9 +74,10 @@ function boardRoom(item) {
     roomTypeId: type?.id,
     name: item.roomTypeName,
     price: type?.price || 0,
-    capacity: type?.capacity || 0,
+    capacity: item.maxGuests || 0,
     img: type?.img,
     status: labelStatus(item.status),
+    rawStatus: item.status,
   };
 }
 
@@ -161,6 +162,7 @@ export async function refresh(role) {
     room: item.roomNumber,
     roomId: item.roomId,
     description: item.description,
+    blocksRoom: item.blocksRoom,
     status: item.resolvedAt ? "Hoàn tất" : "Mở",
   }));
   if (role === "housekeeping") return;
@@ -212,9 +214,10 @@ export async function refresh(role) {
       roomTypeId: item.roomTypeId,
       name: item.roomTypeName,
       price: type?.price || 0,
-      capacity: type?.capacity || 0,
+      capacity: item.maxGuests || 0,
       img: type?.img,
       status: labelStatus(item.status),
+      rawStatus: item.status,
       isActive: item.isActive,
     };
   });

@@ -46,6 +46,13 @@ public static class RoomSeeder
                         RoomNumber = number,
                         Floor = floor,
                         RoomType = roomType,
+                        MaxGuests = roomType.Name switch
+                        {
+                            "Standard" => 2,
+                            "Deluxe" => 3,
+                            "Suite" => 4,
+                            _ => 1
+                        },
                         Status = floor == 1 && roomOnFloor == 3
                             ? RoomStatus.Maintenance
                             : RoomStatus.Available
@@ -108,7 +115,7 @@ public static class RoomSeeder
     {
         var item = await db.RoomTypes.SingleOrDefaultAsync(x => x.Name == name);
         if (item is not null) return item;
-        item = new RoomType { Name = name, Description = description, Amenities = amenities, MaxGuests = maxGuests, BasePrice = basePrice, IsActive = isActive };
+        item = new RoomType { Name = name, Description = description, Amenities = amenities, BasePrice = basePrice, IsActive = isActive };
         db.RoomTypes.Add(item);
         return item;
     }

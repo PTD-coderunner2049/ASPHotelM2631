@@ -1,6 +1,39 @@
 import { api } from "../core/api.js";
 import { db } from "../core/store.js";
 
+export async function confirmRoomCreate(values, { ctx, render }) {
+  await api("/api/admin/verify-password", {
+    method: "POST",
+    body: { password: values.password },
+    auth: true,
+  });
+  delete ctx.roomCreateWarning;
+  ctx.roomCreateConfirmed = true;
+  render();
+}
+
+export async function confirmAdminWarning(values, { ctx, render, reload }) {
+  await api("/api/admin/verify-password", {
+    method: "POST", body: { password: values.password }, auth: true,
+  });
+  if (ctx.adminWarningAction === "create") {
+    delete ctx.adminWarningAction;
+    if (ctx.adminWarningCollection === "rooms") ctx.roomCreateConfirmed = true;
+    if (ctx.adminWarningCollection === "types") ctx.typeCreateConfirmed = true;
+    delete ctx.adminWarning;
+    render();
+    return;
+  }
+  if (ctx.adminWarningAction === "delete") {
+    const [key, itemId] = ctx.pendingDelete.split(":");
+    const route = { types: "room-types", rooms: "rooms" }[key];
+    await api(`/api/admin/${route}/${encodeURIComponent(itemId)}`, { method: "DELETE", auth: true });
+    delete ctx.adminWarning;
+    delete ctx.pendingDelete;
+    await reload("Đã xóa dữ liệu.");
+  }
+}
+
 export async function saveAdmin(values, { ctx, reload }) {
   const key = values.collection;
   const routes = {
@@ -23,7 +56,6 @@ export async function saveAdmin(values, { ctx, reload }) {
         .map((item) => item.trim())
         .filter(Boolean),
       imageUrl: values.img || null,
-      maxGuests: Number(values.capacity),
       basePrice: Number(values.price),
     };
   } else if (key === "rooms") {
@@ -31,6 +63,8 @@ export async function saveAdmin(values, { ctx, reload }) {
       roomNumber: values.number,
       floor: Number(values.floor),
       roomTypeId: Number(values.roomTypeId),
+      maxGuests: Number(values.capacity),
+      status: values.status,
     };
   } else if (key === "services") {
     body = {
@@ -53,6 +87,8 @@ export async function saveAdmin(values, { ctx, reload }) {
     body,
     auth: true,
   });
+  delete ctx.roomCreateConfirmed;
+  delete ctx.typeCreateConfirmed;
   if (key === "employees" && !editing && result?.temporaryPassword) {
     ctx.issuedStaff = result;
   }

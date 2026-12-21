@@ -410,6 +410,27 @@
   letter-spacing: 0;
 }
 
+/* Incident severity: resolved, open, and open/blocking a room respectively. */
+.incident-row-resolved,
+.incident-row-resolved:hover {
+  background: rgba(34, 197, 94, 0.10);
+}
+
+.incident-row-open,
+.incident-row-open:hover {
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.incident-row-blocking,
+.incident-row-blocking:hover {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.room-row-alert,
+.room-row-alert:hover {
+  background: #fee2e2;
+}
+
 @keyframes modal-in {
   from {
     opacity: 0;

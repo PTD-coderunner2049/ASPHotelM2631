@@ -42,18 +42,18 @@ public sealed class BranchApiFixture : IAsyncLifetime
         _client = _factory.Https();
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var standard = new RoomType { Name = "Standard", MaxGuests = 2, BasePrice = 500_000, Amenities = "Wi-Fi, điều hòa" };
-        var deluxe = new RoomType { Name = "Deluxe", MaxGuests = 3, BasePrice = 850_000 };
-        var suite = new RoomType { Name = "Suite", MaxGuests = 4, BasePrice = 1_500_000 };
-        var retired = new RoomType { Name = "Retired", MaxGuests = 2, BasePrice = 100000, IsActive = false };
+        var standard = new RoomType { Name = "Standard", BasePrice = 500_000, Amenities = "Wi-Fi, điều hòa" };
+        var deluxe = new RoomType { Name = "Deluxe", BasePrice = 850_000 };
+        var suite = new RoomType { Name = "Suite", BasePrice = 1_500_000 };
+        var retired = new RoomType { Name = "Retired", BasePrice = 100000, IsActive = false };
         db.RoomTypes.AddRange(standard, deluxe, suite, retired);
-        var room101 = new Room { RoomNumber = "101", Floor = 1, RoomType = standard };
-        var room103 = new Room { RoomNumber = "103", Floor = 1, RoomType = standard, Status = RoomStatus.Maintenance };
+        var room101 = new Room { RoomNumber = "101", Floor = 1, RoomType = standard, MaxGuests = 2 };
+        var room103 = new Room { RoomNumber = "103", Floor = 1, RoomType = standard, MaxGuests = 2, Status = RoomStatus.Maintenance };
         db.Rooms.AddRange(room101, room103,
-            new Room { RoomNumber = "102", Floor = 1, RoomType = standard },
-            new Room { RoomNumber = "201", Floor = 2, RoomType = deluxe },
-            new Room { RoomNumber = "202", Floor = 2, RoomType = deluxe },
-            new Room { RoomNumber = "301", Floor = 3, RoomType = suite });
+            new Room { RoomNumber = "102", Floor = 1, RoomType = standard, MaxGuests = 2 },
+            new Room { RoomNumber = "201", Floor = 2, RoomType = deluxe, MaxGuests = 3 },
+            new Room { RoomNumber = "202", Floor = 2, RoomType = deluxe, MaxGuests = 3 },
+            new Room { RoomNumber = "301", Floor = 3, RoomType = suite, MaxGuests = 4 });
         db.Bookings.Add(new Booking
         {
             Code = "BKDEMO1234",

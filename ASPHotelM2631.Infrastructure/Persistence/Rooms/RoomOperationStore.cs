@@ -25,6 +25,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
                 room.RoomNumber,
                 room.Floor,
                 RoomTypeName = room.RoomType.Name,
+                room.MaxGuests,
                 room.Status,
                 CurrentStay = db.Bookings
                     .Where(booking => booking.RoomId == room.Id
@@ -43,7 +44,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             roomData.Id,
             roomData.RoomNumber,
             roomData.Floor,
-            roomData.RoomTypeName,
+            roomData.RoomTypeName, roomData.MaxGuests,
             roomData.Status.ToString(),
             roomData.CurrentStay?.Code,
             roomData.CurrentStay?.CheckOutDate,
@@ -130,6 +131,44 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             .Select(ToDto)
             .ToListAsync();
 
+    public async Task<OpResult<IncidentDto>> UpdateAsync(
+        int incidentId, string description, bool blocksRoom, DateTime now)
+    {
+        var incident = await db.RoomIncidents
+            .Include(item => item.Room)
+            .FirstOrDefaultAsync(item => item.Id == incidentId);
+        if (incident is null)
+            return OpResult<IncidentDto>.NotFound("Không tìm thấy sự cố.");
+        if (incident.ResolvedAt is not null)
+            return OpResult<IncidentDto>.Conflict("Sự cố đã hoàn tất và không thể cập nhật.");
+
+        var wasBlocking = incident.BlocksRoom;
+        incident.Description = description;
+        incident.BlocksRoom = blocksRoom;
+        if (blocksRoom) incident.Room.Status = RoomStatus.Maintenance;
+
+        await db.SaveChangesAsync();
+
+        if (wasBlocking && !blocksRoom)
+        {
+            var hasOtherBlockingIncident = await db.RoomIncidents.AnyAsync(other =>
+                other.RoomId == incident.RoomId
+                && other.Id != incident.Id
+                && other.BlocksRoom
+                && other.ResolvedAt == null);
+            if (!hasOtherBlockingIncident && incident.Room.Status == RoomStatus.Maintenance)
+            {
+                var occupied = await db.Bookings.AnyAsync(booking =>
+                    booking.RoomId == incident.RoomId
+                    && booking.Status == BookingStatus.CheckedIn);
+                incident.Room.Status = occupied ? RoomStatus.Occupied : RoomStatus.Dirty;
+                await db.SaveChangesAsync();
+            }
+        }
+
+        return OpResult<IncidentDto>.Ok(await FindAsync(incidentId));
+    }
+
    
     public async Task<OpResult<IncidentDto>> ResolveAsync(
         int incidentId, string resolution, DateTime now)
@@ -149,15 +188,13 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         // Chá»‰ kiá»ƒm tra sá»± cá»‘ thuá»™c cÃ¹ng má»™t phÃ²ng
         await db.SaveChangesAsync();
 
-        if (incident.BlocksRoom)
         {
-            // Nếu không còn sự cố chặn phòng nào khác, trả phòng về Occupied hoặc Dirty.
+            // Once the last active incident is resolved, return a non-occupied room to housekeeping.
             var occupied = await db.Bookings.AnyAsync(booking =>
                 booking.RoomId == incident.RoomId
                 && booking.Status == BookingStatus.CheckedIn);
             await db.Rooms
                 .Where(room => room.Id == incident.RoomId
-                    && room.Status == RoomStatus.Maintenance
                     && !db.RoomIncidents.Any(other =>
                         other.RoomId == room.Id
                         && other.BlocksRoom

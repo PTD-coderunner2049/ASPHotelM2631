@@ -1,0 +1,8 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/staff
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 1000

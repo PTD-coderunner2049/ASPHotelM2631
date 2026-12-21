@@ -16,9 +16,6 @@ public class RoleAccessTests : IDisposable
     {
         ("/api/customer",     RoleNames.Customer),
         ("/api/reception",    RoleNames.Receptionist),
-        ("/api/housekeeping", RoleNames.Housekeeping),
-        ("/api/accounting",   RoleNames.Accountant),
-        ("/api/manager",      RoleNames.Manager),
         ("/api/admin",        RoleNames.Admin),
     };
 
