@@ -19,28 +19,9 @@
         <p id="profile-info" class="muted">Đang tải...</p>
         <p id="message" class="profile-message" role="status" aria-live="polite"></p>
       </section>
-      <section class="panel" id="customer-only" hidden>
-        <h2>Đổi tên hiển thị</h2>
-        <form data-action="name" class="formgrid">
-          <label>Tên mới<input name="fullName" maxlength="150" required></label>
-          <button>Lưu tên</button>
-        </form>
-        <h2>Đổi email</h2>
-        <p class="muted">Mã OTP được gửi tới email hiện tại. Nhập mã cùng email mới để đổi ngay; sau đó bạn cần đăng nhập lại.</p>
-        <form data-action="emailOldCode" class="formgrid">
-          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <button>Gửi mã tới email cũ</button>
-        </form>
-        <form data-action="emailChange" class="formgrid">
-          <label>Email mới<input name="newEmail" type="email" required></label>
-          <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-          <label>Mã từ email cũ<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
-          <button>Xác nhận và đổi email</button>
-        </form>
-      </section>
       <section class="panel">
         <h2>Đổi mật khẩu</h2>
-        <p class="muted">Mã OTP được gửi tới email đang lưu. Nhân viên chỉ có quyền đổi mật khẩu tại trang này.</p>
+        <p class="muted">Mã OTP được gửi tới email đang lưu trong tài khoản.</p>
         <form data-action="passwordCode" class="formgrid">
           <label>Mật khẩu hiện tại<input name="currentPassword" type="password" autocomplete="current-password" required></label>
           <button>Gửi mã OTP</button>
