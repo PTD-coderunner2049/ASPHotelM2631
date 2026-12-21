@@ -1,5 +1,5 @@
 const files = {
-  account: ["shell", "aside", "tabs", "login", "register", "otp", "forgot"],
+  account: ["login", "register", "otp", "forgot"],
   customer: [
     "search-form", "filter-form", "room-card", "home", "results", "room-detail",
     "booking-create", "booking-list",

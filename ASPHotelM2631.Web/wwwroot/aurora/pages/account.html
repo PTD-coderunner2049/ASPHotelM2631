@@ -14,14 +14,41 @@
       #1 Đăng ký        ../js/customer/account.js -> ../templates/account/register.html
       #2 Xác thực OTP   ../js/customer/account.js -> ../templates/account/otp.html
       #3 Quên mật khẩu   ../js/customer/account.js -> ../templates/account/forgot.html
-      Cả ba dùng ../templates/account/shell.html và aside.html;
-      #0, #1 còn dùng tabs.html. Tên trang nằm ở ../js/core/config.js.
+      Khung, phần giới thiệu và tab nằm ngay trong file này. Tên trang nằm ở
+      ../js/core/config.js; ../js/app.js đọc số sau # rồi nạp template tương ứng.
     -->
     <header class="top">
       <a class="brand" href="customer.html">aurora<span>hotel.</span></a>
       <div class="actions" id="identity"></div>
     </header>
-    <div id="app"></div>
+    <div class="auth-page">
+      <div class="auth-shell">
+        <aside class="auth-aside">
+          <div class="auth-aside-copy">
+            <span class="auth-aside-eyebrow">Aurora Member Club</span>
+            <h2>Chào mừng đến Aurora Hotel</h2>
+            <p>Đặt phòng và quản lý kỳ nghỉ của bạn.</p>
+          </div>
+          <div class="auth-perks">
+            <div class="auth-perk"><span class="auth-perk-dot">✓</span><span>Đặt phòng nhanh chóng, giá minh bạch</span></div>
+            <div class="auth-perk"><span class="auth-perk-dot">★</span><span>Theo dõi lịch sử lưu trú &amp; thanh toán</span></div>
+            <div class="auth-perk"><span class="auth-perk-dot">♦</span><span>Hỗ trợ lễ tân 24/7 cho mọi yêu cầu</span></div>
+          </div>
+        </aside>
+        <main class="auth-main">
+          <div class="auth-main-body">
+            <nav class="auth-tabs" aria-label="Tài khoản">
+              <button type="button" data-click="go" data-id="0">Đăng nhập</button>
+              <button type="button" data-click="go" data-id="1">Đăng ký</button>
+            </nav>
+            <div id="app"></div>
+          </div>
+          <div class="auth-main-foot">
+            <a class="link-btn" href="customer.html">← Quay lại trang chủ Aurora Hotel</a>
+          </div>
+        </main>
+      </div>
+    </div>
     <footer>Aurora Hotel · Dữ liệu từ hệ thống quản lý khách sạn</footer>
     <script type="module" src="../js/app.js"></script>
   </body>

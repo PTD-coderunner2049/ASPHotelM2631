@@ -57,6 +57,13 @@ function render() {
       link.hidden = session?.user?.role !== "Admin";
     }
   });
+  if (role === "account") {
+    // account.html giữ khung và tab cố định; chỉ #app đổi template theo số trang.
+    const tabs = document.querySelector(".auth-tabs");
+    tabs.hidden = page === 2;
+    tabs.querySelectorAll("[data-id]").forEach((button) =>
+      button.classList.toggle("active", Number(button.dataset.id) === page));
+  }
   app.innerHTML = body;
 }
 
