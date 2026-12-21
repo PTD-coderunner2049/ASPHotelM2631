@@ -33,6 +33,8 @@ const actions = {
   reactivateRoom: adminActions.reactivateRoom,
   deactivateUser: adminActions.deactivateUser,
   reactivateUser: adminActions.reactivateUser,
+  showUserActivity: adminActions.showUserActivity,
+  closeUserActivity: adminActions.closeUserActivity,
   cancelEdit: adminActions.cancelAdminEdit,
   dismissStaffPassword: adminActions.dismissStaffPassword,
   resetStaffPassword: adminActions.resetStaffPassword,

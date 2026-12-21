@@ -6,6 +6,16 @@ export function editAdminItem(id, dependencies) {
   dependencies.render();
 }
 
+export function showUserActivity(id, dependencies) {
+  dependencies.ctx.userActivityId = id;
+  dependencies.render();
+}
+
+export function closeUserActivity(id, dependencies) {
+  delete dependencies.ctx.userActivityId;
+  dependencies.render();
+}
+
 export function openRoomCreateWarning(id, dependencies) {
   dependencies.ctx.adminWarning = true;
   dependencies.ctx.adminWarningAction = "create";

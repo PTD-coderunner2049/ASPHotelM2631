@@ -1,6 +1,6 @@
 import { getSession } from "../core/api.js";
 import { db, esc, money } from "../core/store.js";
-import { panel, table, pill } from "../core/ui.js";
+import { panel, table, pill, btn } from "../core/ui.js";
 import { renderTemplate } from "../core/templates.js";
 import { wrap, dashboard, incidentPanel } from "../staff/shared.js";
 import { bookingDetailView } from "../staff/reception.js";
@@ -75,6 +75,13 @@ function adminForm(key, record, roomFormActive = false) {
 }
 
 export function admin(page, ctx) {
+  if (page === 5 && ctx.userActivityId) {
+    const user = db.users.find((item) => String(item.id) === String(ctx.userActivityId));
+    if (!user) return wrap(panel("Không tìm thấy người dùng", btn("Quay lại", "closeUserActivity", "", "secondary")));
+    const userInfo = `<div class="booking-meta"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span><span>${esc(user.phone || "Chưa cập nhật số điện thoại")}</span><span>${user.isActive ? "Hoạt động" : "Đã khóa"}</span></div>`;
+    const activityTable = table(["Thời gian", "HTTP method", "Request path", "Status code", "IP address", "Duration"], []);
+    return `<div class="container"><section class="panel"><h2>Hoạt động người dùng</h2>${userInfo}${btn("Quay lại danh sách người dùng", "closeUserActivity", "", "primary")}<div class="spacer"></div>${activityTable}</section></div>`;
+  }
   if (page === 0) {
     const booking = db.bookings.find((item) => item.id === ctx.booking);
     if (ctx.modal === "detail" && booking) return wrap(bookingDetailView(booking, ctx));
@@ -151,6 +158,9 @@ export function admin(page, ctx) {
           ? item.isActive
             ? '<button type="button" class="secondary" data-click="deactivateRoom" data-id="' + esc(item.id) + '">Tạm thời vô hiệu hóa</button>'
             : '<button type="button" class="secondary" data-click="reactivateRoom" data-id="' + esc(item.id) + '">Kích hoạt lại phòng</button>'
+          : "",
+        activityButton: key === "users"
+          ? `<button type="button" class="secondary" data-click="showUserActivity" data-id="${esc(item.id)}">Xem hoạt động</button>`
           : "",
       }),
     ];
