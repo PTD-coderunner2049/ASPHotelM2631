@@ -188,15 +188,13 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         // Chá»‰ kiá»ƒm tra sá»± cá»‘ thuá»™c cÃ¹ng má»™t phÃ²ng
         await db.SaveChangesAsync();
 
-        if (incident.BlocksRoom)
         {
-            // Nếu không còn sự cố chặn phòng nào khác, trả phòng về Occupied hoặc Dirty.
+            // Once the last active incident is resolved, return a non-occupied room to housekeeping.
             var occupied = await db.Bookings.AnyAsync(booking =>
                 booking.RoomId == incident.RoomId
                 && booking.Status == BookingStatus.CheckedIn);
             await db.Rooms
                 .Where(room => room.Id == incident.RoomId
-                    && room.Status == RoomStatus.Maintenance
                     && !db.RoomIncidents.Any(other =>
                         other.RoomId == room.Id
                         && other.BlocksRoom

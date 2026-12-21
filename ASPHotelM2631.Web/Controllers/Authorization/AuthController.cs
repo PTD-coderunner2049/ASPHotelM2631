@@ -2,13 +2,16 @@ using System.Security.Claims;
 using ASPHotelM2631.Application.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ASPHotelM2631.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using ASPHotelM2631.Domain.Constants;
 
 namespace ASPHotelM2631.Web.Controllers.Authorization;
 
 [ApiController]
 [Route("api")]
 // HTTP layer: chuyển kết quả xác thực thành mã 201/400/401/403/423 cho FE.
-public sealed class AuthApiController(IAuthenticationService auth) : ControllerBase
+public sealed class AuthApiController(IAuthenticationService auth, UserManager<ApplicationUser> users) : ControllerBase
 {
     // Tạo tài khoản khách; nếu dùng email, bước tiếp theo là xác thực OTP.
     [HttpPost("users")]
@@ -72,6 +75,17 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         return NoContent();
     }
 
+    [Authorize(Roles = RoleNames.Admin)]
+    [HttpPost("admin/verify-password")]
+    public async Task<IActionResult> VerifyAdminPassword(VerifyPasswordRequest request)
+    {
+        var user = await users.FindByIdAsync(User.FindFirstValue("sub")!);
+        if (user is null || string.IsNullOrWhiteSpace(request.Password)
+            || !await users.CheckPasswordAsync(user, request.Password))
+            return Unauthorized(new { message = "Mật khẩu Admin không đúng." });
+        return Ok(new { verified = true });
+    }
+
     // Trả 202 cả khi email chưa có tài khoản, tránh tiết lộ tài khoản tồn tại.
     [AllowAnonymous]
     [HttpPost("email-verifications")]   // gửi hoặc gửi lại mã
@@ -99,3 +113,4 @@ public sealed record RegisterRequest(string FullName, string Identifier, string 
 public sealed record LoginRequest(string Identifier, string Password);
 public sealed record EmailRequest(string Identifier);
 public sealed record ConfirmEmailRequest(string Identifier, string Code);
+public sealed record VerifyPasswordRequest(string Password);

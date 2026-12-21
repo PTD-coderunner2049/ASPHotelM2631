@@ -2,6 +2,40 @@ import { api } from "../../core/api.js";
 
 export function editAdminItem(id, dependencies) {
   dependencies.ctx.edit = id;
+  delete dependencies.ctx.roomCreateConfirmed;
+  dependencies.render();
+}
+
+export function openRoomCreateWarning(id, dependencies) {
+  dependencies.ctx.adminWarning = true;
+  dependencies.ctx.adminWarningAction = "create";
+  dependencies.ctx.adminWarningCollection = id;
+  dependencies.render();
+}
+
+export function openAdminCreateWarning(id, dependencies) {
+  dependencies.ctx.adminWarning = true;
+  dependencies.ctx.adminWarningAction = "create";
+  dependencies.ctx.adminWarningCollection = id;
+  dependencies.render();
+}
+
+export function closeRoomCreateWarning(id, dependencies) {
+  delete dependencies.ctx.roomCreateWarning;
+  delete dependencies.ctx.adminWarning;
+  dependencies.render();
+}
+
+export function closeAdminWarning(id, dependencies) {
+  delete dependencies.ctx.adminWarning;
+  delete dependencies.ctx.adminWarningAction;
+  dependencies.render();
+}
+
+export function openDeleteWarning(id, dependencies) {
+  dependencies.ctx.pendingDelete = id;
+  dependencies.ctx.adminWarning = true;
+  dependencies.ctx.adminWarningAction = "delete";
   dependencies.render();
 }
 
@@ -35,6 +69,10 @@ export async function deleteAdminItem(id, dependencies) {
   }[key];
 
   if (!route) throw new Error("Danh mục không hợp lệ.");
+  if (key === "rooms" || key === "types") {
+    openDeleteWarning(id, dependencies);
+    return;
+  }
   if (!confirm("Xóa dữ liệu này khỏi database?")) return;
 
   await api(`/api/admin/${route}/${encodeURIComponent(itemId)}`, {
@@ -43,4 +81,24 @@ export async function deleteAdminItem(id, dependencies) {
   });
 
   await dependencies.reload("Đã xóa dữ liệu.");
+}
+
+export async function deactivateRoom(id, dependencies) {
+  if (!confirm("Tạm thời vô hiệu hóa phòng này? Phòng sẽ không được cung cấp để đặt.")) return;
+  await api(`/api/admin/rooms/${encodeURIComponent(id)}/active`, {
+    method: "PATCH",
+    body: { isActive: false },
+    auth: true,
+  });
+  await dependencies.reload("Đã tạm thời vô hiệu hóa phòng.");
+}
+
+export async function reactivateRoom(id, dependencies) {
+  if (!confirm("Kích hoạt lại phòng này để có thể được cung cấp và đặt phòng?")) return;
+  await api(`/api/admin/rooms/${encodeURIComponent(id)}/active`, {
+    method: "PATCH",
+    body: { isActive: true },
+    auth: true,
+  });
+  await dependencies.reload("Đã kích hoạt lại phòng.");
 }

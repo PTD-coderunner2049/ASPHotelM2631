@@ -1,6 +1,15 @@
 namespace ASPHotelM2631.Domain.Entities;
 
-public enum RoomStatus { Available, Maintenance, Occupied, Dirty, Cleaning }
+public enum RoomStatus
+{
+    Available,
+    Maintenance,
+    Occupied,
+    Dirty,
+    Cleaning,
+    // Kept for backward compatibility with databases created by the previous incident implementation.
+    Incident,
+}
 
 public class Room
 {

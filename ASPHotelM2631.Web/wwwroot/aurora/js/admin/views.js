@@ -27,7 +27,7 @@ const roleOptions = [
   { value: "Manager", label: "Quản lý" },
 ];
 
-function adminForm(key, record) {
+function adminForm(key, record, roomFormActive = false) {
   if (key === "types")
     return renderTemplate("admin-form-types", {
       name: esc(record?.name),
@@ -35,6 +35,7 @@ function adminForm(key, record) {
       amenities: esc(record?.amenities),
       price: esc(record?.price || 0),
       img: esc(record?.img || ""),
+      formDisabled: roomFormActive ? "" : "disabled",
     });
   if (key === "rooms")
     return renderTemplate("admin-form-rooms", {
@@ -44,6 +45,12 @@ function adminForm(key, record) {
         `<option value="${esc(type.id)}" ${String(type.id) === String(record?.roomTypeId) ? "selected" : ""}>${esc(type.name)}</option>`,
       ).join(""),
       capacity: esc(record?.capacity || 1),
+      statusOptions: [
+        ["Available", "Sạch"], ["Dirty", "Cần dọn"], ["Cleaning", "Đang dọn"],
+        ["Occupied", "Đang ở"], ["Maintenance", "Bảo dưỡng"],
+      ].map(([value, label]) => `<option value="${value}" ${record?.rawStatus === value ? "selected" : ""}>${label}</option>`).join(""),
+      formDisabled: roomFormActive ? "" : "disabled",
+      numberState: record ? "readonly" : roomFormActive ? "" : "disabled",
     });
   if (key === "services")
     return renderTemplate("admin-form-services", {
@@ -82,9 +89,22 @@ export function admin(page, ctx) {
         ? ["Mã", "Họ tên", "Email", "Vai trò"]
         : ["Mã", "Tên", "Giá", "Trạng thái"];
   const rows = db[key].map((item) => {
+    const openIncidents = key === "rooms"
+      ? db.issues.filter((issue) => String(issue.roomId) === String(item.id) && issue.status === "Mở")
+      : [];
+    const hasBlockingIncident = openIncidents.some((issue) => issue.blocksRoom);
+    const displayStatus = key === "rooms"
+      ? !item.isActive
+        ? "Tạm thời khóa"
+        : hasBlockingIncident
+          ? "Bảo dưỡng"
+          : openIncidents.length
+            ? "Sự cố"
+            : item.status
+      : item.status;
     const values =
       key === "rooms"
-        ? [esc(item.number), esc(item.name), esc(item.floor), pill(item.status)]
+        ? [esc(item.number), esc(item.name), esc(item.floor), pill(displayStatus)]
         : key === "employees"
           ? [
               esc(item.id),
@@ -98,7 +118,7 @@ export function admin(page, ctx) {
               money(item.price),
               item.isActive ? "Hoạt động" : "Đã khóa",
             ];
-    return [
+    const cells = [
       ...values,
       renderTemplate("admin-item-actions", {
         id: esc(item.id),
@@ -109,11 +129,24 @@ export function admin(page, ctx) {
           ? renderTemplate("admin-reset-button", { id: esc(item.id) })
           : "",
         deleteId: esc(`${key}:${item.id}`),
+        deactivateButton: key === "rooms"
+          ? item.isActive
+            ? '<button type="button" class="secondary" data-click="deactivateRoom" data-id="' + esc(item.id) + '">Tạm thời vô hiệu hóa</button>'
+            : '<button type="button" class="secondary" data-click="reactivateRoom" data-id="' + esc(item.id) + '">Kích hoạt lại phòng</button>'
+          : "",
       }),
     ];
+    return key === "rooms" && (hasBlockingIncident || item.isActive === false)
+      ? { cells, className: "room-row-alert" }
+      : cells;
   });
 
-  return renderTemplate("admin-catalog", {
+  const formActive = key !== "rooms" && key !== "types"
+    ? true : Boolean(ctx.edit || ctx.roomCreateConfirmed || ctx.typeCreateConfirmed);
+  const saveButton = (key === "rooms" || key === "types") && !ctx.edit && !formActive
+    ? '<button type="button" data-click="openAdminCreateWarning" data-id="' + esc(key) + '">Thêm mới</button>'
+    : `<button>${esc(record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới")}</button>`;
+  const catalog = renderTemplate("admin-catalog", {
     issued: key === "employees" && ctx.issuedStaff
       ? renderTemplate("admin-issued-staff", {
           email: esc(ctx.issuedStaff.staff.email),
@@ -121,10 +154,22 @@ export function admin(page, ctx) {
         })
       : "",
     title: esc(title.toLowerCase()),
-    fields: adminForm(key, record),
+    fields: adminForm(key, record, formActive),
     collection: esc(key),
-    saveLabel: record ? "Cập nhật" : key === "employees" ? "Cấp tài khoản" : "Thêm mới",
+    saveButton,
     cancelButton: record ? renderTemplate("admin-cancel-edit") : "",
     table: table([...columns, "Thao tác"], rows),
-  }) + issueModal(ctx);
+  });
+  return catalog
+    + issueModal(ctx)
+    + (ctx.adminWarning
+      ? renderTemplate("admin-action-warning", {
+          title: ctx.adminWarningAction === "delete" ? "Xác nhận xóa dữ liệu" : "Xác nhận đăng ký mới",
+          message: ctx.adminWarningAction === "delete"
+            ? "Không nên xóa hồ sơ phòng hoặc loại phòng vì có thể làm mất lịch sử vận hành. Hãy cân nhắc vô hiệu hóa hoặc lập sự cố thay thế. Nếu vẫn cần xóa, bạn phải xác nhận trách nhiệm bằng mật khẩu Admin."
+            : ctx.adminWarningCollection === "rooms"
+              ? "Khách sạn chỉ hỗ trợ tối đa 9 tầng. Chỉ tạo hồ sơ phòng khi số phòng và thông tin đã khớp với cơ sở vật chất thực tế. Bạn chịu trách nhiệm về đăng ký này."
+              : "Chỉ tạo loại phòng khi thông tin đã được phê duyệt và phù hợp với cơ cấu kinh doanh thực tế của khách sạn. Bạn chịu trách nhiệm về đăng ký này.",
+        })
+      : "");
 }

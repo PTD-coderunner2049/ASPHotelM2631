@@ -19,7 +19,7 @@ const files = {
   ],
   admin: [
     "catalog", "issued-staff", "form-types", "form-rooms", "form-services",
-    "form-employees", "item-actions", "reset-button", "cancel-edit",
+    "form-employees", "item-actions", "reset-button", "cancel-edit", "room-create-warning", "action-warning",
   ],
   accounting: [
     "login", "invoices", "revenue", "reconciliation", "empty-bill", "bill",

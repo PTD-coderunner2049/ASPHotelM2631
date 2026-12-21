@@ -426,6 +426,11 @@
   background: rgba(239, 68, 68, 0.14);
 }
 
+.room-row-alert,
+.room-row-alert:hover {
+  background: #fee2e2;
+}
+
 @keyframes modal-in {
   from {
     opacity: 0;

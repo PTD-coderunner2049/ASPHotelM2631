@@ -1,5 +1,5 @@
-<label>Tên loại phòng<input name="name" type="text" value="{{name}}" required></label>
-<label>Mô tả<input name="description" type="text" value="{{description}}"></label>
-<label>Tiện nghi, cách nhau bằng dấu phẩy<input name="amenities" type="text" value="{{amenities}}" required></label>
-<label>Giá / đêm<input name="price" type="number" value="{{price}}" min="0" required></label>
-<label>URL ảnh<input name="img" type="url" value="{{img}}"></label>
+<label>Tên loại phòng<input name="name" type="text" value="{{name}}" {{formDisabled}} required></label>
+<label>Mô tả<input name="description" type="text" value="{{description}}" {{formDisabled}}></label>
+<label>Tiện nghi, cách nhau bằng dấu phẩy<input name="amenities" type="text" value="{{amenities}}" {{formDisabled}} required></label>
+<label>Giá / đêm<input name="price" type="number" value="{{price}}" min="0" {{formDisabled}} required></label>
+<label>URL ảnh<input name="img" type="url" value="{{img}}" {{formDisabled}}></label>

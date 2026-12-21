@@ -1,5 +1,6 @@
 import { toast } from "../core/ui.js";
 import * as adminActions from "./forms/admin.js";
+import * as adminOperations from "../admin/actions.js";
 import * as authenticationActions from "./forms/authentication.js";
 import * as bookingActions from "./forms/bookings.js";
 import * as customerActions from "./forms/customer.js";
@@ -20,6 +21,8 @@ const actions = {
   "update-issue": incidentActions.updateIncident,
   "issue-room-picker": incidentActions.selectIncidentRoom,
   crud: adminActions.saveAdminData,
+  "confirm-room-create": adminOperations.confirmRoomCreate,
+  "admin-warning": adminOperations.confirmAdminWarning,
 };
 
 export async function handleSubmit(event, dependencies) {

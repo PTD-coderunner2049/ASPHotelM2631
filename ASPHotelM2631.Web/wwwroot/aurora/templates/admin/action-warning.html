@@ -1,0 +1,13 @@
+<div class="modal-backdrop">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-warning-title">
+    <div class="modal-head">
+      <h2 id="admin-warning-title">{{title}}</h2>
+      <button type="button" class="secondary" data-click="closeAdminWarning">Đóng</button>
+    </div>
+    <p>{{message}}</p>
+    <form data-action="admin-warning">
+      <label>Nhập lại mật khẩu Admin<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Tôi đã hiểu và xác nhận</button>
+    </form>
+  </div>
+</div>

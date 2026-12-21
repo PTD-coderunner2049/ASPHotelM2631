@@ -43,6 +43,8 @@ public sealed class RoomAdminStore(AppDbContext db) : IRoomAdminStore
         room.Floor = request.Floor;
         room.RoomTypeId = request.RoomTypeId;
         room.MaxGuests = request.MaxGuests;
+        if (request.Status is not null && Enum.TryParse<RoomStatus>(request.Status, out var status))
+            room.Status = status;
         if (!id.HasValue) db.Rooms.Add(room);
         await db.SaveChangesAsync();
         return OpResult<RoomDto>.Ok((await GetAsync(room.Id))!);
