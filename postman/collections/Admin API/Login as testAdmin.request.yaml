@@ -1,0 +1,17 @@
+$kind: http-request
+url: https://localhost:7069/api/sessions
+method: POST
+body:
+  type: json
+  content: '{"identifier":"duc.pt04059@sinhvien.hoasen.edu.vn","password":"phamtrungduc2838"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code >= 200 && pm.response.code < 300) {
+        const token = pm.response.json().token;
+        if (token) {
+          pm.environment.set('json_web_token_10h0', token);
+        }
+      }
+    language: text/javascript
+order: 326

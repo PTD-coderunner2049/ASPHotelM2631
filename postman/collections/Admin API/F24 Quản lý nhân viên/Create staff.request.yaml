@@ -1,0 +1,11 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/staff
+method: POST
+body:
+  type: json
+  content: '{"fullName":"Postman Receptionist","email":"postman.receptionist@hotel.test","phone":"0900000099","role":"LeTan"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 2000

@@ -1,0 +1,11 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/rooms
+method: POST
+body:
+  type: json
+  content: '{"roomNumber":"999","floor":9,"roomTypeId":"{activeRoomTypeId}"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 2000

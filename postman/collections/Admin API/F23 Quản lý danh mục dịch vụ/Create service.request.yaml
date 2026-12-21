@@ -1,0 +1,11 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/services
+method: POST
+body:
+  type: json
+  content: '{"name":"Postman Spa","description":"Created from Postman","unitPrice":200000}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 3000

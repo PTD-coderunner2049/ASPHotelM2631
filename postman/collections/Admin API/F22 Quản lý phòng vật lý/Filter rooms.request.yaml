@@ -1,0 +1,10 @@
+$kind: http-request
+url: https://localhost:7069/api/admin/rooms?floor=1
+method: GET
+queryParams:
+  floor: "1"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_10h0}}"
+order: 1000
