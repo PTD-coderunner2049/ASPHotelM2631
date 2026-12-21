@@ -31,6 +31,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.HasKey(log => log.ActivityLogId);
             entity.Property(log => log.UserId).HasMaxLength(450);
+            entity.Property(log => log.ActivityType).HasMaxLength(32).IsRequired();
+            entity.Property(log => log.ActionName).HasMaxLength(256).IsRequired();
             entity.Property(log => log.HttpMethod).HasMaxLength(16).IsRequired();
             entity.Property(log => log.RequestPath).HasMaxLength(2048).IsRequired();
             entity.Property(log => log.IpAddress).HasMaxLength(64);

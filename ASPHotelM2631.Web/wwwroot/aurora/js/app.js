@@ -16,6 +16,7 @@ const [, pages] = roles[role];
 const ctx = {};
 let page = 0;
 let liveRefreshPending = false;
+let activityRefreshPending = false;
 let templatesReady = false;
 
 const roleRoutes = {
@@ -79,6 +80,22 @@ async function refreshLiveOperations() {
   }
 }
 
+async function refreshUserActivity() {
+  if (role !== "admin" || page !== 5 || !ctx.userActivityId || activityRefreshPending || !canOpenRole()) return;
+  activityRefreshPending = true;
+  try {
+    const logs = await api(`/api/admin/activity-logs?userId=${encodeURIComponent(ctx.userActivityId)}`, { auth: true });
+    if (page === 5 && ctx.userActivityId) {
+      ctx.activityLogs = Array.isArray(logs) ? logs : [];
+      render();
+    }
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    activityRefreshPending = false;
+  }
+}
+
 function go(index) {
   delete ctx.modal;
   delete ctx.moveRooms;
@@ -95,8 +112,10 @@ function go(index) {
 }
 
 setInterval(() => {
-  if (document.visibilityState === "visible")
+  if (document.visibilityState === "visible") {
     void refreshLiveOperations();
+    void refreshUserActivity();
+  }
 }, 30_000);
 
 async function loadWalkinAvailability() {

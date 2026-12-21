@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace ASPHotelM2631.Web.Controllers;
 
 public sealed record CreateActivityLogRequest(
+    string ActivityType,
+    string ActionName,
     string HttpMethod,
     string RequestPath,
     int StatusCode = 200,
@@ -19,6 +21,8 @@ public sealed record CreateActivityLogRequest(
 public sealed record ActivityLogResponse(
     long ActivityLogId,
     string? UserId,
+    string ActivityType,
+    string ActionName,
     string HttpMethod,
     string RequestPath,
     int StatusCode,
@@ -41,6 +45,8 @@ public sealed class ActivityLogsController(AppDbContext db) : ControllerBase
         var log = new ActivityLog
         {
             UserId = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActivityType = string.IsNullOrWhiteSpace(request.ActivityType) ? "Request" : request.ActivityType.Trim()[..Math.Min(request.ActivityType.Trim().Length, 32)],
+            ActionName = string.IsNullOrWhiteSpace(request.ActionName) ? $"{request.HttpMethod} {request.RequestPath}" : request.ActionName.Trim()[..Math.Min(request.ActionName.Trim().Length, 256)],
             HttpMethod = request.HttpMethod.Trim().ToUpperInvariant()[..Math.Min(request.HttpMethod.Trim().Length, 16)],
             RequestPath = request.RequestPath.Trim()[..Math.Min(request.RequestPath.Trim().Length, 2048)],
             StatusCode = request.StatusCode,
@@ -72,6 +78,6 @@ public sealed class ActivityLogsController(AppDbContext db) : ControllerBase
     }
 
     private static ActivityLogResponse ToResponse(ActivityLog log) =>
-        new(log.ActivityLogId, log.UserId, log.HttpMethod, log.RequestPath, log.StatusCode,
+        new(log.ActivityLogId, log.UserId, log.ActivityType, log.ActionName, log.HttpMethod, log.RequestPath, log.StatusCode,
             log.IpAddress, log.UserAgent, log.DurationMs, log.CreatedAtUtc);
 }

@@ -20,6 +20,14 @@ export function closeUserActivity(id, dependencies) {
   dependencies.render();
 }
 
+export async function refreshUserActivity(id, dependencies) {
+  const userId = dependencies.ctx.userActivityId;
+  if (!userId) return;
+  const logs = await api(`/api/admin/activity-logs?userId=${encodeURIComponent(userId)}`, { auth: true });
+  dependencies.ctx.activityLogs = Array.isArray(logs) ? logs : [];
+  dependencies.render();
+}
+
 export function openRoomCreateWarning(id, dependencies) {
   dependencies.ctx.adminWarning = true;
   dependencies.ctx.adminWarningAction = "create";

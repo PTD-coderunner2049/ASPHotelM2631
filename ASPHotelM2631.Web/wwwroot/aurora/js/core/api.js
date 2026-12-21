@@ -19,6 +19,22 @@ export function clearSession() {
   sessionStorage.removeItem(sessionKey);
 }
 
+export function recordClick(actionName) {
+  const session = getSession();
+  if (!session) return;
+  void fetch("/api/activity-logs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify({
+      activityType: "Click",
+      actionName: `click ${actionName}`,
+      httpMethod: "UI",
+      requestPath: window.location.pathname,
+      statusCode: 200,
+    }),
+  });
+}
+
 export function query(values) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {

@@ -11,7 +11,7 @@ public sealed class ActivityLogMiddleware(
 {
     public async Task InvokeAsync(HttpContext context, AppDbContext db)
     {
-        if (!context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api/activity-logs"))
         {
             await next(context);
             return;
@@ -31,6 +31,8 @@ public sealed class ActivityLogMiddleware(
                 {
                     UserId = context.User.FindFirstValue("sub")
                         ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    ActivityType = "Request",
+                    ActionName = $"{context.Request.Method} {context.Request.Path}",
                     HttpMethod = context.Request.Method,
                     RequestPath = context.Request.Path.Value ?? "/",
                     StatusCode = context.Response.StatusCode,
