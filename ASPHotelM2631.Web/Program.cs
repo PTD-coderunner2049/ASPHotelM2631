@@ -47,14 +47,16 @@ public class Program
         var jwtIssuer = builder.Configuration["Jwt:Issuer"]
             ?? throw new InvalidOperationException("Missing Jwt:Issuer in configuration.");
 
-        // Database
+        // FR11: DefaultConnection trỏ SQL Server; AppDbContext là đường EF Core dùng
+        // để Identity, booking, phòng, lưu trú, payment và kế toán đọc/ghi các bảng.
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(connectionString));
         builder.Services.AddScoped<OnlineArrivalPreparationJob>();
         if (!builder.Environment.IsEnvironment("Testing"))
             builder.Services.AddHostedService<RoomPreparationWorker>();
 
-        // Identity and authentication
+        // FR11/FR12: Identity quản lý AspNetUsers, AspNetRoles và kiểm tra mật khẩu.
+        // Lockout khóa 15 phút sau 5 lần sai; EntityFrameworkStores ghi các bảng Identity.
         builder.Services
             .AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
@@ -73,7 +75,9 @@ public class Program
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
 
-        // JWT là cách xác thực mặc định cho API sau khi Identity đã được đăng ký.
+        // FR121-FR131: JWT Bearer là cách xác thực mặc định của các API.
+        // Issuer, Audience, chữ ký và hạn token được kiểm tra trước khi vào controller;
+        // RoleClaimType="role" giúp [Authorize(Roles=...)] đọc đúng role đã phát lúc login.
         builder.Services
             .AddAuthentication(options =>
             {
@@ -98,8 +102,9 @@ public class Program
                     RoleClaimType = "role"
                 };
 
-                // Mỗi request có JWT đều kiểm tra user còn hoạt động và security stamp chưa đổi.
-                // Vì vậy đăng xuất/khóa tài khoản có hiệu lực dù token chưa tới hạn.
+                // Sau khi chữ ký/hạn token hợp lệ, đọc lại user từ Identity DB.
+                // Security stamp đổi khi logout; tài khoản bị khóa/ngừng hoạt động cũng bị chặn,
+                // nên token cũ mất hiệu lực dù thời hạn trong JWT chưa kết thúc.
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = async context =>
@@ -125,7 +130,7 @@ public class Program
 
         builder.Services.AddAuthorization();
 
-        // Authentication services
+        // Dependency injection nối controller -> application service -> Identity/OTP/JWT store.
         builder.Services.AddSingleton<ITokenService, JwtTokenService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IAccountStore, IdentityAccountStore>();
@@ -142,7 +147,7 @@ public class Program
             builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
         }
 
-        // Room search services
+        // FR41-FR57: nối API phòng/lưu trú với service kiểm tra nghiệp vụ và store EF Core.
         builder.Services.AddScoped<IRoomQueries, RoomQueries>();
         builder.Services.AddScoped<IRoomSearchService, RoomSearchService>();
         builder.Services.AddScoped<IRoomTypeQueries, RoomTypeQueries>();
@@ -160,7 +165,7 @@ public class Program
         builder.Services.AddScoped<IStaffAdminService, StaffAdminService>();
         builder.Services.AddScoped<IStaffAdminStore, StaffAdminStore>();
 
-        // Booking services
+        // FR43: booking online dùng BookingStore; luồng đặt tại quầy có store riêng.
         builder.Services.AddScoped<IBookingStore, BookingStore>();
         builder.Services.AddScoped<IBookingService, BookingService>();
         builder.Services.AddScoped<EfCounterBookingStore>();
@@ -170,7 +175,7 @@ public class Program
         builder.Services.AddScoped<CounterBookingService>();
         builder.Services.AddSingleton(TimeProvider.System);
 
-        // Payment services
+        // FR44-FR45: PaymentService dùng PaymentStore (DB), StripeGateway và sender email.
         builder.Services.AddScoped<IPaymentStore, PaymentStore>();
         builder.Services.AddScoped<IPaymentGateway, StripeGateway>();
         builder.Services.AddScoped<IBookingEmailSender, SmtpBookingEmailSender>();

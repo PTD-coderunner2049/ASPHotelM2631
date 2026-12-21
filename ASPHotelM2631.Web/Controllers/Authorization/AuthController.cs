@@ -8,9 +8,13 @@ namespace ASPHotelM2631.Web.Controllers.Authorization;
 [ApiController]
 [Route("api")]
 // HTTP layer: chuyển kết quả xác thực thành mã 201/400/401/403/423 cho FE.
+// Luồng FR1: request vào controller -> AuthenticationService kiểm tra input ->
+// IdentityAccountStore/EmailOtpService đọc ghi DB -> controller đổi kết quả thành HTTP response.
 public sealed class AuthApiController(IAuthenticationService auth) : ControllerBase
 {
-    // Tạo tài khoản khách; nếu dùng email, bước tiếp theo là xác thực OTP.
+    // POST /api/users: nhận tên, email/số điện thoại và mật khẩu.
+    // Service kiểm tra định dạng; Identity tạo user và gán role KhachHang. Với email,
+    // hệ thống gửi OTP và user phải xác thực email trước khi đăng nhập.
     [HttpPost("users")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
@@ -27,7 +31,9 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         };
     }
 
-    // Đăng nhập trả JWT, thời điểm hết hạn và vai trò để FE chọn trang tương ứng.
+    // POST /api/sessions: Identity kiểm tra mật khẩu, khóa tài khoản và email đã xác thực.
+    // Thành công trả JWT, hạn token và role; FE dựa vào role để chọn trang, còn API
+    // dùng role claim trong JWT để phân quyền các request tiếp theo.
     [HttpPost("sessions")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
@@ -53,7 +59,8 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
         };
     }
 
-    // Hai route dưới cần JWT hợp lệ; đăng xuất làm mất hiệu lực phiên ở tầng Identity.
+    // GET /api/sessions/current: [Authorize] kiểm tra JWT trước khi vào action.
+    // Các giá trị trả về lấy từ claims đã được xác thực, không đọc từ body/query của client.
     [Authorize]
     [HttpGet("sessions/current")]
     public IActionResult Current() => Ok(new
@@ -66,13 +73,17 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
 
     [Authorize]
     [HttpDelete("sessions/current")]
+    // DELETE /api/sessions/current: đổi security stamp của user trong Identity.
+    // Program.cs so stamp trên JWT với DB, nên token cũ bị từ chối ở request sau.
     public async Task<IActionResult> Logout()
     {
         await auth.SignOutAsync();
         return NoContent();
     }
 
-    // Trả 202 cả khi email chưa có tài khoản, tránh tiết lộ tài khoản tồn tại.
+    // POST /api/email-verifications: xin mã mới hoặc gửi lại mã.
+    // Trả 202 cả khi email chưa có tài khoản, tránh tiết lộ tài khoản tồn tại;
+    // chỉ trả 429 nếu tài khoản hợp lệ yêu cầu lại quá sớm.
     [AllowAnonymous]
     [HttpPost("email-verifications")]   // gửi hoặc gửi lại mã
     public async Task<IActionResult> SendCode(EmailRequest request)
@@ -83,7 +94,8 @@ public sealed class AuthApiController(IAuthenticationService auth) : ControllerB
             : Accepted(new { message = "Mã xác thực đã được gửi tới email của bạn. Nếu chưa thấy, hãy kiểm tra thư rác hoặc thử gửi lại sau 60 giây." });
     }
 
-    // Xác thực OTP xong thì tài khoản email mới có thể đăng nhập.
+    // POST /api/email-verifications/confirm: so mã với HMAC lưu trong DB.
+    // Mã đúng, chưa dùng và chưa hết hạn sẽ đánh dấu EmailConfirmed để cho phép đăng nhập.
     [AllowAnonymous]
     [HttpPost("email-verifications/confirm")]   // nhập mã
     public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request)

@@ -17,7 +17,8 @@ public sealed class SmtpBookingEmailSender(
     {
         try
         {
-            // Use the same SMTP settings as the email verification sender.
+            // F452/F453: sau khi PaymentStore xác nhận Booking thành công,
+            // lấy cấu hình SMTP trên server để gửi email cho địa chỉ đã lưu trong DB.
             var from = RequiredSetting("Smtp:From");
             var host = RequiredSetting("Smtp:Host");
             var username = RequiredSetting("Smtp:User");
@@ -28,6 +29,8 @@ public sealed class SmtpBookingEmailSender(
             message.To.Add(MailboxAddress.Parse(b.Email));
             message.Subject = $"Xác nhận đặt phòng {b.BookingCode}";
 
+            // Nội dung gồm mã booking, kỳ ở và số đã thanh toán; mã được HTML encode
+            // trước khi đưa vào email để dữ liệu từ DB không trở thành HTML tùy ý.
             var total = b.TotalAmount.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
             message.Body = new TextPart("html")
             {
@@ -50,7 +53,8 @@ public sealed class SmtpBookingEmailSender(
         }
         catch (Exception ex)
         {
-            // Lỗi gửi mail không được làm hỏng kết quả thanh toán
+            // Gửi email xảy ra sau khi giao dịch DB đã chốt. Lỗi SMTP được ghi log,
+            // không biến thanh toán thành thất bại hoặc gửi lại khi khách mở URL lần nữa.
             logger.LogError(ex, "Không gửi được mail xác nhận cho booking {Code}", b.BookingCode);
         }
     }

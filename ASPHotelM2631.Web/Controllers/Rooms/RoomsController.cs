@@ -6,13 +6,17 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace ASPHotelM2631.Web.Controllers.Rooms;
 
 /// <summary>API tìm phòng công khai: không cần đăng nhập.</summary>
+// Luồng FR41/FR42: query string -> RoomSearchService kiểm tra bộ lọc ->
+// RoomQueries đọc Rooms/RoomTypes trong DB; policy public-search giới hạn tần suất gọi.
 [ApiController]
 [AllowAnonymous]
 [EnableRateLimiting("public-search")]
 [Route("api")]
 public sealed class RoomsController(IRoomSearchService rooms) : ControllerBase
 {
-    // Query ngày/số khách/giá/phân trang được service kiểm tra trước khi tìm DB.
+    // GET /api/rooms: nhận ngày ở, số khách, loại phòng, khoảng giá và phân trang.
+    // Service từ chối bộ lọc sai bằng 400; query DB trả các phòng đang bán phù hợp.
+    // Danh sách hiển thị chỉ mang tính tra cứu; lúc đặt store phải kiểm tra lại công suất.
     [HttpGet("rooms")]
     public async Task<IActionResult> Search([FromQuery] RoomSearchRequest request)
     {
@@ -20,7 +24,8 @@ public sealed class RoomsController(IRoomSearchService rooms) : ControllerBase
         return outcome.Error is null ? Ok(outcome.Data) : BadRequest(new { message = outcome.Error });
     }
 
-    // id là khóa chính của phòng trong DB, không phải số phòng hiển thị như 101.
+    // GET /api/rooms/{id}: id là khóa chính Room.Id trong DB, không phải RoomNumber như 101.
+    // Chỉ phòng còn hoạt động và không bảo trì được công khai; không có thì 404.
     [HttpGet("rooms/{id:int}")]
     public async Task<IActionResult> Get(int id)
     {
@@ -28,6 +33,7 @@ public sealed class RoomsController(IRoomSearchService rooms) : ControllerBase
         return room is null ? NotFound(new { message = "Không tìm thấy phòng." }) : Ok(room);
     }
 
+    // GET /api/room-types: danh mục loại phòng còn bán để FE dựng ô lọc.
     [HttpGet("room-types")]
     public async Task<IActionResult> RoomTypes() => Ok(await rooms.GetRoomTypesAsync());
 }

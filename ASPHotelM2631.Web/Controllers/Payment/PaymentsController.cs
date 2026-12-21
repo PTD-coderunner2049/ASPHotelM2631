@@ -9,11 +9,14 @@ namespace ASPHotelM2631.Web.Controllers;
 [ApiController]
 [Route("api")]
 // Bắt đầu thanh toán cần JWT khách; URL Stripe trả về là route công khai.
+// Luồng FR44: tạo Payment Pending trong DB -> tạo Stripe Checkout -> trình duyệt quay lại
+// /stripe/return -> service hỏi Stripe -> PaymentStore chốt Payment và Booking trong DB.
 public sealed class PaymentsController(IPaymentService payments, IConfiguration config) : ControllerBase
 {
     private string UserId => User.FindFirstValue("sub")!;
 
-    // Tạo bản ghi Pending rồi nhận URL checkout để trình duyệt chuyển sang Stripe.
+    // POST /api/bookings/{code}/payments: chỉ chủ booking được tạo phiên thanh toán.
+    // Tạo Payment Pending trước, dùng TxnRef nối DB với Stripe; trả URL checkout cho FE.
     [Authorize(Roles = RoleNames.Customer)]
     [HttpPost("bookings/{code}/payments")]
     public async Task<IActionResult> Start(string code)
@@ -27,7 +30,8 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
         };
     }
 
-    // Tra cứu lịch sử thanh toán chỉ khi booking thuộc khách trong JWT.
+    // GET /api/bookings/{code}/payments: trả lịch sử theo thời gian của booking.
+    // Store kiểm tra Guest.UserId trước khi đọc Payments, booking của người khác trả 404.
     [Authorize(Roles = RoleNames.Customer)]
     [HttpGet("bookings/{code}/payments")]
     public async Task<IActionResult> List(string code)
@@ -38,7 +42,9 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
             : Ok(list);
     }
 
-    // Stripe đưa session_id về đây; service hỏi lại Stripe rồi mới chốt trạng thái trong DB.
+    // GET /api/payments/stripe/return?session_id=...: URL quay về sau Checkout.
+    // Route công khai vì redirect từ Stripe không mang JWT; service dùng session_id để hỏi
+    // Stripe về trạng thái thực, rồi mới ghi DB. Không tin tham số status do trình duyệt gửi.
     [AllowAnonymous]
     [HttpGet("payments/stripe/return")]
     public async Task<IActionResult> Return([FromQuery(Name = "session_id")] string sessionId)
@@ -54,6 +60,8 @@ public sealed class PaymentsController(IPaymentService payments, IConfiguration 
             : Redirect($"{frontend}?code={Uri.EscapeDataString(result.BookingCode)}&status={Uri.EscapeDataString(result.PaymentStatus)}");
     }
 
+    // GET /api/payments/stripe/cancel: chỉ báo khách đã rời Checkout.
+    // Không đổi Payment/Booking vì URL này không chứng minh giao dịch thất bại.
     [AllowAnonymous]
     [HttpGet("payments/stripe/cancel")]
     public IActionResult Cancel() => Ok(new { message = "Bạn đã hủy thanh toán." });

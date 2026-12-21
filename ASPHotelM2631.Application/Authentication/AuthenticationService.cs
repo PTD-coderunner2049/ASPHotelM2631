@@ -1,7 +1,9 @@
 namespace ASPHotelM2631.Application.Authentication;
 
 public sealed class AuthenticationService(IAccountStore store, IEmailVerification verification) : IAuthenticationService{
-     // Chuẩn hóa email/số điện thoại trước khi đi vào OTP/Identity.
+     // Identifier có thể là email hoặc số điện thoại. Normalize đưa về cùng định dạng
+     // trước khi tìm tài khoản; chỉ email hợp lệ mới được chuyển tới nơi phát OTP.
+     // Giá trị khác được xử lý im lặng để route không tiết lộ tài khoản tồn tại.
      public Task<AuthenticationStatus> SendVerificationCodeAsync(string identifier)
     {
         var id = IdentifierRules.Normalize(identifier);
@@ -10,7 +12,8 @@ public sealed class AuthenticationService(IAccountStore store, IEmailVerificatio
             : Task.FromResult(AuthenticationStatus.Succeeded);   // im lặng, không tiết lộ gì
     }
 
-    // OTP chỉ dành cho email; tầng verification kiểm tra mã còn hạn và số lần thử.
+    // OTP chỉ dành cho email; service loại mã không đủ 6 ký tự trước khi đọc DB.
+    // EmailOtpService tiếp tục kiểm tra mã còn hạn, chưa dùng và số lần nhập sai.
     public Task<AuthenticationStatus> ConfirmEmailAsync(string identifier, string code)
     {
         var id = IdentifierRules.Normalize(identifier);
@@ -19,7 +22,8 @@ public sealed class AuthenticationService(IAccountStore store, IEmailVerificatio
 
         return verification.ConfirmAsync(id, code.Trim());
     }
-    // Chặn tên, identifier hoặc mật khẩu không hợp lệ trước khi tạo Identity user.
+    // Tên, identifier và độ mạnh mật khẩu được kiểm tra tại tầng ứng dụng.
+    // Chỉ input hợp lệ mới đi tới IdentityAccountStore để tạo AspNetUsers/Guest.
     public Task<AuthenticationStatus> RegisterAsync(string fullName, string identifier, string password)
     {
         var name = (fullName ?? "").Trim();
@@ -32,7 +36,8 @@ public sealed class AuthenticationService(IAccountStore store, IEmailVerificatio
         return store.CreateAsync(name, id, password);
     }
 
-    // Store kiểm tra mật khẩu/khóa tài khoản/email và tạo JWT khi đăng nhập thành công.
+    // Dùng cùng Normalize như lúc đăng ký để tìm đúng UserName trong Identity.
+    // Store mới kiểm tra mật khẩu, khóa tài khoản, email và phát JWT có role.
     public Task<LoginResult> SignInAsync(string identifier, string password)
     {
         var id = IdentifierRules.Normalize(identifier);
@@ -42,5 +47,6 @@ public sealed class AuthenticationService(IAccountStore store, IEmailVerificatio
         return store.SignInAsync(id, password);
     }
 
+    // Đăng xuất chuyển xuống Identity store để vô hiệu các JWT đã phát hành trước đó.
     public Task SignOutAsync() => store.SignOutAsync();
 }

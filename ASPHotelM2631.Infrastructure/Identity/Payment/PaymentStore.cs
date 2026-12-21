@@ -11,7 +11,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
     public async Task<(StartCode Code, PendingPayment? Pending, string? Error)> CreatePendingAsync(
         string userId, string bookingCode, DateTime nowUtc)
     {
-        // Chỉ chủ booking được tạo phiên thanh toán cho booking của mình.
+        // F441/F443: trước hết đối chiếu Booking.Code với Guest.UserId từ JWT.
+        // Không thấy booking hoặc không phải chủ đều trả NotFound, không lộ dữ liệu người khác.
         var b = await db.Bookings.AsNoTracking()
             .Where(x => x.Code == bookingCode && db.Guests.Any(g => g.GuestId == x.GuestId && g.UserId == userId))
             .Select(x => new { x.Id, x.Status, x.HoldExpiresAt, x.TotalAmount })
@@ -20,8 +21,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
 
-        // Serialize payment-session creation per booking so concurrent requests
-        // cannot both create a payable checkout session.
+        // UPDLOCK trên Booking trong transaction: hai request thanh toán cùng booking
+        // phải chạy lần lượt, tránh tạo hai Stripe Checkout đều còn khả năng thu tiền.
         await db.Database.SqlQuery<int>(
             $"SELECT BookingId AS Value FROM Bookings WITH (UPDLOCK, ROWLOCK) WHERE BookingId = {b.Id}")
             .SingleAsync();
@@ -31,13 +32,15 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             .Select(x => new { x.Status, x.HoldExpiresAt, x.TotalAmount })
             .SingleAsync();
 
+        // Chỉ Held còn trên 1 phút mới đủ thời gian đi đến Stripe Checkout.
         if (currentBooking.Status != BookingStatus.Held
             || currentBooking.HoldExpiresAt is null
             || currentBooking.HoldExpiresAt <= nowUtc.AddMinutes(1))
             return (StartCode.NotPayable, null,
                 "Đặt phòng không ở trạng thái chờ thanh toán hoặc sắp hết hạn giữ chỗ.");
 
-        // Không tạo thêm phiên khi đã có giao dịch chờ hoặc đã nhận tiền.
+        // Chặn thanh toán trùng: Pending/Succeeded/PaidNeedsRefund đều cấm phiên mới.
+        // Failed không cấm để khách có thể thử lại sau lỗi Stripe.
         var hasExistingPayment = await db.Payments.AnyAsync(p =>
             p.BookingId == b.Id
             && (p.Status == "Pending" || p.Status == "Succeeded" || p.Status == "PaidNeedsRefund"));
@@ -45,7 +48,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             return (StartCode.NotPayable, null,
                 "Đã tồn tại giao dịch thanh toán cho đặt phòng này.");
 
-        // TxnRef là khóa nối bản ghi nội bộ với ClientReferenceId của Stripe.
+        // Payment ghi Pending vào DB trước khi gọi Stripe; TxnRef duy nhất sẽ thành
+        // ClientReferenceId ở Stripe và giúp tìm lại đúng Payment lúc return.
         var payment = new Payment
         {
             BookingId = b.Id,
@@ -63,6 +67,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
             new PendingPayment(bookingCode, payment.TxnRef, payment.Amount, currentBooking.HoldExpiresAt.Value), null);
     }
 
+    // Nếu tạo checkout Stripe thất bại, chỉ đổi bản ghi còn Pending thành Failed.
     public async Task FailPendingAsync(string txnRef) =>
         await db.Payments
             .Where(payment => payment.TxnRef == txnRef && payment.Status == "Pending")
@@ -70,7 +75,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
     public async Task<ApplyCode> ApplyAsync(GatewayResult r, DateTime now)
     {
-        // Kết quả từ cổng thanh toán chỉ được ghi một lần và phải khớp số tiền.
+        // F442: GatewayResult đã được lấy trực tiếp từ Stripe. Tra TxnRef trong DB,
+        // so số tiền VND và chỉ xử lý Payment còn Pending; request return lặp là an toàn.
         var pay = await db.Payments.AsNoTracking()
             .Where(p => p.TxnRef == r.TxnRef)
             .Select(p => new { p.PaymentId, p.BookingId, p.Amount, p.Status })
@@ -81,7 +87,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
 
-        // UPDATE có điều kiện
+        // UPDATE ... WHERE Status=Pending chỉ cho một request claim kết quả Stripe.
+        // Cập nhật trạng thái, mã Stripe và PaidAt trong transaction trước khi xét Booking.
         var claimed = await db.Payments
             .Where(p => p.PaymentId == pay.PaymentId && p.Status == "Pending")
             .ExecuteUpdateAsync(s => s
@@ -97,17 +104,20 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
                 .Select(x => new { x.RoomTypeId, x.Status, x.HoldExpiresAt, x.CheckInDate, x.CheckOutDate })
                 .FirstAsync();
 
-            // Khóa loại phòng để không chen với lượt đặt khác
+            // Khóa RoomType giống BookingStore để lượt thanh toán và lượt đặt mới
+            // không cùng nhìn thấy một suất phòng cuối cùng.
             await db.Database.SqlQuery<int>(
                 $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {b.RoomTypeId}")
                 .ToListAsync();
 
-            // Nếu hold hết hạn, chỉ xác nhận khi loại phòng vẫn còn công suất.
+            // Hold còn hạn: xác nhận. Hold hết hạn: đếm lại từng đêm; chỉ xác nhận
+            // nếu vẫn còn công suất, vì khách có thể đã trả tiền sau khi hold hết hạn.
             var canConfirm = b.Status == BookingStatus.Held
                 && (b.HoldExpiresAt > now
                     || await RoomAvailability.CountAsync(db, b.RoomTypeId, b.CheckInDate, b.CheckOutDate) > 0);
 
-            // Nếu không thể xác nhận, giữ tiền ở trạng thái cần hoàn để kế toán xử lý.
+            // Đã thu tiền nhưng không còn phòng: Payment thành PaidNeedsRefund.
+            // Không đánh dấu Booking Confirmed sai; kế toán có dữ liệu để hoàn/đối soát.
             if (canConfirm)
                 await db.Bookings.Where(x => x.Id == pay.BookingId && x.Status == BookingStatus.Held)
                     .ExecuteUpdateAsync(s => s
@@ -122,6 +132,7 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
         return ApplyCode.Handled;
     }
 
+    // Kết quả sau Stripe lấy lại từ DB bằng TxnRef, không lấy trạng thái từ URL trình duyệt.
     public async Task<PaymentResultDto?> GetResultAsync(string txnRef)
     {
         var result = await db.Payments.AsNoTracking().Where(p => p.TxnRef == txnRef)

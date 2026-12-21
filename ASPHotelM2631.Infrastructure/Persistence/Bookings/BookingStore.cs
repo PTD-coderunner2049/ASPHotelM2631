@@ -31,7 +31,8 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
         r.Status == BookingStatus.Held && r.HoldExpiresAt <= now ? "Expired" : r.Status.ToString(),
         r.HoldExpiresAt, r.CreatedAt);
 
-    // Mọi truy vấn của khách chỉ thấy booking gắn với hồ sơ Guest của chính tài khoản đó.
+    // F432/F433: điều kiện sở hữu được đưa vào ngay truy vấn SQL qua Guest.UserId.
+    // Mã booking bị lộ cũng không đủ để xem/hủy nếu JWT thuộc người khác.
     private Expression<Func<Booking, bool>> OwnedBy(string userId) =>
         b => db.Guests.Any(g => g.GuestId == b.GuestId && g.UserId == userId);
 
@@ -40,13 +41,14 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            // Mỗi lần thử dùng giao dịch mới để tính công suất và giữ chỗ nhất quán.
+            // F431: mỗi lần thử dùng transaction mới để khóa loại phòng, đếm lại
+            // công suất và lưu hold như một thao tác nhất quán. Retry chỉ cho lỗi trùng/bế tắc.
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
             try
             {
-                // 1. Khóa dòng loại phòng: các lượt đặt cùng loại xếp hàng ở đây, khác loại không chặn nhau.
-                //    Đổi tên bảng/cột nếu mapping của bạn khác (RoomTypes, RoomTypeId, IsActive).
+                // UPDLOCK trên RoomTypes xếp các lượt đặt cùng loại theo thứ tự;
+                // loại khác vẫn có thể được đặt song song. Kiểm tra IsActive trước khi giữ chỗ.
                 var locked = await db.Database
                     .SqlQuery<int>($"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {n.RoomTypeId} AND IsActive = 1")
                     .ToListAsync();
@@ -62,19 +64,22 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
 
                 var guest = await EnsureGuestAsync(userId, now);
 
-                // Giới hạn số booking Held còn hiệu lực của cùng một khách.
+                // Chỉ đếm Held chưa hết hạn; tối đa 3 hold để một tài khoản
+                // không chiếm toàn bộ công suất mà chưa thanh toán.
                 var activeHolds = await db.Bookings.CountAsync(b =>
                     b.GuestId == guest.GuestId && b.Status == BookingStatus.Held && b.HoldExpiresAt > now);
                 if (activeHolds >= MaxActiveHolds)
                     return new(BookingResultCode.TooManyHolds,
                         Error: $"Bạn đang giữ chỗ {MaxActiveHolds} đặt phòng chưa thanh toán. Hãy thanh toán hoặc hủy bớt.");
 
-                // 2. Tính lại công suất từng đêm NGAY TRONG giao dịch đã khóa
+                // RoomAvailability tính đêm ít phòng nhất ngay trong transaction đã khóa.
+                // Đây là kiểm tra quyết định; số phòng hiển thị từ API tìm kiếm có thể đã cũ.
                 var left = await RoomAvailability.CountAsync(db, n.RoomTypeId, n.CheckIn, n.CheckOut);
                 if (left <= 0)
                     return new(BookingResultCode.SoldOut, Error: "Loại phòng này đã hết trong khoảng ngày bạn chọn.");
 
-                // 3. Ghi booking
+                // Chụp BasePrice vào NightlyRate, tính TotalAmount và lưu trạng thái Held.
+                // Source=Online phân biệt luồng này với booking lễ tân tạo tại quầy.
                 db.Bookings.Add(new Booking
                 {
                     Code = NewCode(),
@@ -112,6 +117,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
         return new(BookingResultCode.Busy, Error: "Hệ thống đang bận, vui lòng thử lại sau ít giây.");
     }
 
+    // Hồ sơ Guest có thể chưa tồn tại ở dữ liệu cũ; tạo trong giao dịch giữ chỗ khi cần.
     private async Task<Guest> EnsureGuestAsync(string userId, DateTime now)
     {
         var guest = await db.Guests.FirstOrDefaultAsync(g => g.UserId == userId);
@@ -142,6 +148,8 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
     }
 
     // ---------- Xem ----------
+    // F432: lọc chủ tài khoản, sắp mới nhất và phân trang trong SQL.
+    // Khi dựng DTO, Held quá hạn được hiển thị Expired mà không cần UPDATE mỗi lần xem.
     public async Task<IReadOnlyList<BookingDto>> ListAsync(string userId, int page, int pageSize, DateTime now)
     {
         var rows = await db.Bookings.AsNoTracking().Where(OwnedBy(userId))
@@ -158,7 +166,7 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
         return row is null ? null : Map(row, now);
     }
 
-    // ---------- Hủy: một câu UPDATE có điều kiện, an toàn khi bấm hai lần cùng lúc ----------
+    // F433: hủy bằng một UPDATE có điều kiện, tránh hai request cùng hủy thành công.
     public async Task<BookingOutcome> CancelAsync(string userId, string code, DateOnly today, DateTime now)
     {
         // UPDATE có điều kiện giúp hai yêu cầu hủy đồng thời không cùng thay đổi booking.

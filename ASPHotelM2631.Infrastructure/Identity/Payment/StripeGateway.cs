@@ -13,7 +13,8 @@ public sealed class StripeGateway(IConfiguration config) : IPaymentGateway
     public async Task<CheckoutInfo> CreateCheckoutAsync(
         string txnRef, decimal amountVnd, string description, DateTime nowUtc)
     {
-        // Stripe dùng ClientReferenceId để callback/return đối chiếu với Payment.TxnRef.
+        // F441: Stripe Checkout nhận ClientReferenceId = TxnRef đã lưu trong DB.
+        // SuccessUrl/CancelUrl là URL quay lại ứng dụng; thời hạn Checkout 31 phút.
         var expires = nowUtc.AddMinutes(31);   // tối thiểu 30 phút
         var session = await Sessions().CreateAsync(new SessionCreateOptions
         {
@@ -30,7 +31,7 @@ public sealed class StripeGateway(IConfiguration config) : IPaymentGateway
                     PriceData = new SessionLineItemPriceDataOptions
                     {
                         Currency = "vnd",
-                        UnitAmount = (long)amountVnd,   // VND không nhân 100
+                        UnitAmount = (long)amountVnd,   // Stripe dùng đơn vị VND trực tiếp, không nhân 100.
                         ProductData = new SessionLineItemPriceDataProductDataOptions { Name = description }
                     }
                 }
@@ -43,7 +44,9 @@ public sealed class StripeGateway(IConfiguration config) : IPaymentGateway
     {
         try
         {
-            // Đọc trạng thái từ Stripe; chỉ paid hoặc expired mới đủ điều kiện ghi kết quả.
+            // F442: session_id đến từ URL nhưng trạng thái được hỏi lại từ Stripe.
+            // paid tạo kết quả thành công; expired tạo thất bại; trạng thái khác
+            // chưa kết thúc nên trả null và chưa sửa Payment trong DB.
             var s = await Sessions().GetAsync(sessionId);
             var paid = s.PaymentStatus == "paid";
             if (!paid && s.Status != "expired") return null;

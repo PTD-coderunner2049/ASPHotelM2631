@@ -5,12 +5,19 @@ namespace ASPHotelM2631.Application.Rooms;
 
 public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOperationService
 {
+    // F541-F544: ngày hôm nay do server tính, không lấy từ request của nhân viên.
+    // Store ghép Rooms với booking đang ở, lượt Confirmed đến hôm nay và sự cố mở.
     public Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync() => store.GetBoardAsync(StayRules.Today());
+    // Chi tiết nội bộ dùng RoomId; store lấy thêm trạng thái và booking liên quan.
     public Task<RoomOperationDetailDto?> GetDetailAsync(int roomId) => store.GetDetailAsync(roomId);
 
+    // F551: danh sách buồng phòng lấy từ Rooms.Status trong DB.
+    // Worker/checkout đánh dấu Dirty; API này chỉ trả Dirty và Cleaning.
     public Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync() => store.GetCleaningListAsync();
 
-    // Buồng phòng chỉ được gửi ba trạng thái này; store ngăn ghi đè phòng đang ở/bảo trì.
+    // F552-F554: chỉ nhận Dirty, Cleaning hoặc Available; chuỗi khác trả Invalid.
+    // Store quyết định chuyển trạng thái nào được phép, bảo vệ Occupied/Maintenance
+    // và dùng UPDATE có điều kiện để tránh hai người dọn ghi đè nhau.
     public Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, UpdateRoomStatusRequest request) =>
         request.Status?.Trim() switch
         {
@@ -22,8 +29,10 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
 
     public Task<OpResult<IncidentDto>> ReportAsync(int roomId, ReportIncidentRequest request, string userId)
     {
-        // BlocksRoom quyết định sự cố có đưa phòng sang Maintenance hay không.
-        // Payload cũ chỉ có Description được xem là loại "Khác" để không làm hỏng API cũ.
+        // F561: các loại sự cố phổ biến chỉ được chọn từ danh sách cố định;
+        // loại "Khác" bắt buộc có mô tả. Loại phổ biến cho phép mô tả null.
+        // BlocksRoom quyết định có chuyển phòng sang Maintenance hay chỉ lưu phiếu.
+        // Payload cũ chỉ có Description được xem là "Khác" để giữ tương thích API.
         var category = request.Category?.Trim() ?? "Khác";
         var description = request.Description;
         string[] commonCategories =
@@ -38,12 +47,14 @@ public sealed class RoomOperationService(IRoomOperationStore store) : IRoomOpera
         return store.ReportAsync(roomId, category, description, request.BlocksRoom, userId, DateTime.UtcNow);
     }
 
+    // F562: openOnly chỉ ảnh hưởng điều kiện truy vấn; đóng phiếu không xóa báo cáo.
     public Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly) =>
         store.ListIncidentsAsync(openOnly);
 
     public Task<OpResult<IncidentDto>> ResolveAsync(int incidentId, ResolveIncidentRequest request)
     {
-        // Store chỉ mở lại phòng khi không còn sự cố chặn phòng nào khác.
+        // F563-F565: phải nhập cách xử lý trước khi đóng phiếu. Store lưu thời điểm
+        // xử lý và chỉ mở lại phòng nếu không còn sự cố chặn phòng nào khác.
         var text = request.Resolution?.Trim() ?? "";
         return text.Length is 0 or > 500
             ? Invalid("Cách xử lý phải từ 1 đến 500 ký tự.")

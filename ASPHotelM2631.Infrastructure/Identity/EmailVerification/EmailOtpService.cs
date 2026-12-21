@@ -21,6 +21,8 @@ public sealed class EmailOtpService(
 
     public async Task<AuthenticationStatus> SendCodeAsync(string identifier)
     {
+        // F133: tìm AspNetUsers theo email đã chuẩn hóa. Nếu chưa có user, không có
+        // email hoặc đã xác thực, trả thành công im lặng để tránh lộ tài khoản.
      var user = await users.FindByNameAsync(identifier);
         if (user is null || user.Email is null || user.EmailConfirmed)
             return AuthenticationStatus.Succeeded;   
@@ -34,7 +36,8 @@ public sealed class EmailOtpService(
         if (last is not null && now - last.CreatedAt < ResendCooldown)
             return AuthenticationStatus.TooManyRequests; // chặn spam mail
 
-        // Mã cũ chưa dùng bị vô hiệu
+        // Trước khi cấp mã mới, gắn UsedAt cho mọi mã cũ chưa dùng của cùng UserId.
+        // Vì vậy chỉ mã mới nhất còn hiệu lực; nhánh relational UPDATE trực tiếp trong DB.
         var unusedCodes = db.EmailOtps.Where(o => o.UserId == user.Id && o.UsedAt == null);
         if (db.Database.IsRelational())
         {
@@ -47,6 +50,7 @@ public sealed class EmailOtpService(
         }
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");   // 000000 đến 999999
+        // Chỉ lưu HMAC của mã trong EmailOtps; mã rõ chỉ xuất hiện trong email gửi đi.
         db.EmailOtps.Add(new EmailOtp
         {
             UserId = user.Id,
@@ -64,7 +68,8 @@ public sealed class EmailOtpService(
 
     public async Task<AuthenticationStatus> ConfirmAsync(string identifier, string code)
     {
-        // Chỉ lấy mã mới nhất còn hạn/chưa dùng; mã sai bị giới hạn số lần đoán.
+        // F133: đọc OTP mới nhất của user còn hạn/chưa dùng từ EmailOtps.
+        // Sau 5 lần sai hoặc hết hạn thì mã bị từ chối, không xác thực email.
         var user = await users.FindByNameAsync(identifier);
         if (user is null || user.EmailConfirmed) return AuthenticationStatus.InvalidCode;
 
@@ -96,11 +101,13 @@ public sealed class EmailOtpService(
 
         otp.UsedAt = now;
         user.EmailConfirmed = true;
-        // Một mã đã dùng không thể xác thực lại; EmailConfirmed mở đường cho đăng nhập.
+        // Đánh dấu OTP đã dùng và EmailConfirmed=true trong cùng DbContext.
+        // Lần xác nhận sau không thể dùng lại mã này; tài khoản mới được phép login.
         await users.UpdateAsync(user);   // lưu cả hai thay đổi (cùng một DbContext)
         return AuthenticationStatus.Succeeded;
     }
 
+    // Gắn mã với UserId để cùng một OTP ở tài khoản khác không cho ra cùng giá trị xác thực.
      private string Hash(string userId, string code)
     {
         var key = Encoding.UTF8.GetBytes(config["Jwt:Key"]

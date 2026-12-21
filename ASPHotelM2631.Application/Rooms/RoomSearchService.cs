@@ -7,7 +7,8 @@ public sealed class RoomSearchService(IRoomQueries queries) : IRoomSearchService
 
     public async Task<SearchOutcome> SearchAsync(RoomSearchRequest r)
     {
-        // Kiểm tra bộ lọc ở ranh giới ứng dụng trước khi query phòng và giá.
+        // F411: kiểm tra query trước khi đọc DB: ngày phải đi thành cặp, check-out
+        // sau check-in, số khách và giá hợp lệ, page/pageSize trong giới hạn.
         var today = DateOnly.FromDateTime(DateTime.Today);
 
         if ((r.CheckIn is null) != (r.CheckOut is null))
@@ -28,8 +29,9 @@ public sealed class RoomSearchService(IRoomQueries queries) : IRoomSearchService
         if (r.Page < 1 || r.PageSize < 1 || r.PageSize > MaxPageSize)
             return Fail($"Trang phải từ 1 và kích thước trang từ 1 đến {MaxPageSize}.");
 
-        // Infrastructure lọc phòng hoạt động/không bảo trì và phòng đã gán booking trùng ngày;
-        // service thêm tổng tiền nếu có đủ ngày.
+        // F412-F413: RoomQueries lọc/phân trang ở DB. Nếu có cả hai ngày,
+        // service tính TotalPrice = giá một đêm * số đêm cho từng phòng trả về.
+        // Lúc tạo booking vẫn phải kiểm tra lại công suất để tránh dữ liệu tìm kiếm cũ.
         var page = await queries.SearchAsync(r);
 
         if (nights > 0)   // có ngày thì tính luôn tổng tiền cho cả kỳ lưu trú
@@ -43,7 +45,9 @@ public sealed class RoomSearchService(IRoomQueries queries) : IRoomSearchService
         return new SearchOutcome(page, null);
     }
 
+    // Tra chi tiết một phòng vật lý qua RoomId; query chỉ cho xem phòng đang bán.
     public Task<RoomDto?> GetAsync(int id) => queries.GetAsync(id);
+    // Trả danh mục loại phòng cho ô lọc và màn hình tìm kiếm.
     public Task<IReadOnlyList<RoomTypeDto>> GetRoomTypesAsync() => queries.GetRoomTypesAsync();
 
     private static SearchOutcome Fail(string message) => new(null, message);

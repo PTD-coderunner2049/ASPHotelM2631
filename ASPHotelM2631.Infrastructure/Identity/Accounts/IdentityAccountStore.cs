@@ -23,7 +23,8 @@ public sealed class IdentityAccountStore(
 {
     public async Task<AuthenticationStatus> CreateAsync(string fullName, string identifier, string password)
     {
-        // 1. Bảo đảm vai trò KhachHang có sẵn (DB mới migrate chưa seed vẫn đăng ký được)
+        // F111/F112: tạo role KhachHang nếu DB mới chưa seed để tài khoản tự đăng ký
+        // luôn được gán quyền khách. Role được lưu ở AspNetRoles của Identity.
         await EnsureRoleAsync(RoleNames.Customer);
 
         var isEmail = identifier.Contains('@');
@@ -35,13 +36,15 @@ public sealed class IdentityAccountStore(
             PhoneNumber = isEmail ? null : identifier
         };
 
+        // UserManager ghi AspNetUsers; mật khẩu được Identity băm trước khi lưu.
         var result = await users.CreateAsync(user, password);
         if (!result.Succeeded)
             return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName))
                 ? AuthenticationStatus.DuplicateAccount
                 : AuthenticationStatus.InvalidInput;
 
-        // 2. Gán vai trò; lỗi thì xóa user vừa tạo để không để lại tài khoản mồ côi
+        // Sau khi UserManager lưu AspNetUsers, gán AspNetUserRoles và tạo Guest.
+        // Nếu một bước thất bại, xóa user vừa tạo để tránh tài khoản thiếu role/hồ sơ.
         Guest? guestProfile = null;
         try
         {
@@ -56,6 +59,7 @@ public sealed class IdentityAccountStore(
                 Phone = isEmail ? "" : identifier,
                 Email = isEmail ? identifier : ""
             };
+            // Guest là hồ sơ nghiệp vụ nối tài khoản Identity với các booking sau này.
             db.Guests.Add(guestProfile);
             await db.SaveChangesAsync();
         }
@@ -86,7 +90,8 @@ public sealed class IdentityAccountStore(
 
     public async Task<LoginResult> SignInAsync(string identifier, string password)
     {
-        // Identity kiểm tra mật khẩu, khóa tài khoản và email; chỉ sau đó mới cấp JWT có role.
+        // F121: tìm user bằng identifier chuẩn hóa; CheckPasswordSignInAsync xác minh
+        // password hash và tăng số lần sai để kích hoạt lockout khi cần.
         var user = await users.FindByNameAsync(identifier);
         if (user is null || !user.IsActive) return AuthenticationStatus.InvalidCredentials;
 
@@ -97,6 +102,7 @@ public sealed class IdentityAccountStore(
         if (user.Email is not null && !user.EmailConfirmed)
             return AuthenticationStatus.EmailNotConfirmed;
 
+        // Lấy role từ AspNetUserRoles để đưa vào claim JWT, không dựa vào role do client gửi.
         var userRoles = await users.GetRolesAsync(user);
         var (token, expires) = tokens.CreateToken(
             user.Id, user.UserName!, user.FullName, userRoles, user.SecurityStamp!);
@@ -107,7 +113,8 @@ public sealed class IdentityAccountStore(
 
     public async Task SignOutAsync()
     {
-        // Đổi security stamp để JWT cũ bị từ chối ở OnTokenValidated trong Program.cs.
+        // F122: logout không xóa JWT khỏi trình duyệt; đổi SecurityStamp trong DB.
+        // Program.cs so stamp này với claim trên mọi request để từ chối token cũ.
         var id = http.HttpContext?.User.FindFirstValue("sub");
         if (id is null) return;
 

@@ -13,10 +13,15 @@ namespace ASPHotelM2631.Web.Controllers.Accounting;
 [Route("api/accounting")]
 public sealed class AccountingPaymentsController(AppDbContext db) : AccountingControllerBase(db)
 {
+    // POST /api/accounting/bookings/{code}/payments: ghi khoản Cash/Transfer ngoài Stripe.
+    // Reference do client cấp thành TxnRef duy nhất để chặn gửi lặp. Trong transaction,
+    // khóa booking, kiểm tra Invoice và số dư, lưu Payment thành công cùng AuditLog;
+    // nếu thu đủ thì đánh dấu Invoice Paid.
     [HttpPost("bookings/{code}/payments")]
     public async Task<IActionResult> RecordPayment(string code, ManualPaymentRequest request)
     {
-        // Kế toán ghi khoản thu Cash/Transfer bằng mã Reference để tránh ghi hai lần.
+        // Chỉ Cash/Transfer và số tiền dương. Reference là GUID do client tạo,
+        // được ghép thành TxnRef để lần gửi lại cùng yêu cầu bị chặn là giao dịch trùng.
         if (request.Amount <= 0 || request.Method is not ("Cash" or "Transfer")
             || request.Reference == Guid.Empty)
             return BadRequest(new { message = "Cần phương thức, số tiền dương và mã giao dịch hợp lệ." });
@@ -30,7 +35,8 @@ public sealed class AccountingPaymentsController(AppDbContext db) : AccountingCo
         var invoice = await db.Invoices.FirstOrDefaultAsync(item => item.BookingId == booking.Id);
         if (invoice is null || invoice.Status == InvoiceStatus.Void)
             return Conflict(new { message = "Cần lập hóa đơn trước khi ghi nhận thanh toán." });
-        // Chỉ thu phần còn thiếu trên hóa đơn đã lập.
+        // Không thu khi chưa có Invoice/Invoice Void và không thu quá số dư.
+        // PaidAsync đã trừ Refund, nên số còn thiếu phản ánh cả giao dịch hoàn tiền.
         var paid = await PaidAsync(booking.Id);
         if (request.Amount > invoice.TotalAmount - paid)
             return Conflict(new { message = "Số tiền vượt quá số còn phải thu." });

@@ -12,10 +12,19 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     // ---------- Tra cứu ----------
     public async Task<IReadOnlyList<StayDto>> SearchAsync(string? status, string? keyword)
     {
+        // F51-F53: bắt đầu từ bảng Bookings. AsNoTracking là chỉ đọc; các bộ lọc
+        // status/q bên dưới được EF Core dịch sang SQL khi ToDtosAsync chạy.
+        // Lấy tối đa 100 dòng rồi ghép thêm dữ liệu khách/phòng/tiền cho màn lễ tân.
         var query = db.Bookings.AsNoTracking();
         if (!string.IsNullOrEmpty(status))
         {
+            // status là chuỗi từ query string của API, ví dụ "CheckedIn".
+            // BookingStatus là enum: tập các trạng thái booking được định nghĩa sẵn trong code.
+            // TryParse đổi chuỗi thành giá trị enum; true cho phép khác chữ hoa/thường.
+            // Nếu không đổi được, trả danh sách rỗng; nếu được, parsed chứa trạng thái để lọc.
             if (!Enum.TryParse<BookingStatus>(status, true, out var parsed)) return [];
+            // Where chỉ thêm điều kiện vào truy vấn. EF Core áp dụng điều kiện Status này
+            // khi ToDtosAsync thực sự đọc Bookings từ DB ở cuối hàm.
             query = query.Where(booking => booking.Status == parsed);
         }
         if (!string.IsNullOrEmpty(keyword))
@@ -25,6 +34,7 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         return await ToDtosAsync(query.OrderBy(booking => booking.CheckInDate).ThenBy(booking => booking.Id).Take(100));
     }
 
+    // Cùng một phép dựng DTO được dùng cho danh sách và trang chi tiết booking.
     public async Task<OpResult<StayDto>> GetAsync(string code)
     {
         var list = await ToDtosAsync(db.Bookings.AsNoTracking().Where(booking => booking.Code == code));
@@ -40,6 +50,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             if (request.GuestCount > booking.RoomType.MaxGuests)
                 return $"Loại phòng này tối đa {booking.RoomType.MaxGuests} khách.";
 
+            // F521-F524: Guest giữ giấy tờ/tên/số điện thoại, Booking giữ GuestCount.
+            // Cả hai thay đổi sẽ SaveChanges trong transaction của ModifyAsync.
             var guest = await db.Guests.SingleAsync(guest => guest.GuestId == booking.GuestId);
             guest.IdNumber = request.IdNumber;
             if (!string.IsNullOrWhiteSpace(request.FullName)) guest.FullName = request.FullName.Trim();
@@ -52,14 +64,17 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> CheckInAsync(string code, int? roomId, DateOnly today, DateTime now) =>
         ModifyAsync(code, async booking =>
         {
-            // Check-in yêu cầu booking đã xác nhận, đúng ngày và có giấy tờ khách lưu trú.
+            // F511-F513: chỉ Confirmed và ngày hôm nay thuộc [CheckInDate, CheckOutDate).
+            // Kiểm tra Guest.IdNumber đã được lưu trước khi nhận phòng.
             if (booking.Status != BookingStatus.Confirmed) return "Chỉ check-in đặt phòng ở trạng thái Confirmed.";
             if (today < booking.CheckInDate || today >= booking.CheckOutDate)
                 return "Hôm nay không nằm trong thời gian lưu trú của đặt phòng.";
             if (!await db.Guests.AnyAsync(guest => guest.GuestId == booking.GuestId && guest.IdNumber != null && guest.IdNumber != ""))
                 return "Chưa có CCCD/hộ chiếu. Hãy cập nhật thông tin khách trước.";
 
-            // Ưu tiên phòng lễ tân chọn, sau đó phòng đã gán sẵn, cuối cùng tự chọn
+            // Lễ tân gửi RoomId thì dùng phòng đó; nếu không, ưu tiên RoomId đã gán,
+            // cuối cùng chọn phòng cùng loại có số nhỏ nhất. FreeRooms loại lịch trùng;
+            // Status.Available bảo đảm phòng đã được dọn và không bảo trì/đang ở.
             var wanted = roomId ?? booking.RoomId;
             var room = await FreeRooms(booking, today, booking.CheckOutDate)
                 .Where(room => room.Status == RoomStatus.Available && (wanted == null || room.Id == wanted))
@@ -70,7 +85,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     ? "Không còn phòng sạch và trống thuộc loại này."
                     : "Phòng không dùng được: khác loại, chưa dọn, đang bảo trì hoặc đã có khách.";
 
-            // Gán phòng thực tế khi khách đến, rồi chuyển cả phòng và booking sang đang ở.
+            // F514: gán RoomId vật lý và ActualCheckIn; chuyển Rooms.Status=Occupied,
+            // Bookings.Status=CheckedIn trong cùng transaction của ModifyAsync.
             room.Status = RoomStatus.Occupied;
             booking.RoomId = room.Id;
             booking.Status = BookingStatus.CheckedIn;
@@ -84,7 +100,9 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         {
             if (booking.Status != BookingStatus.CheckedIn) return "Đặt phòng này chưa check-in hoặc đã check-out.";
 
-            // Chốt tiền phòng, dịch vụ và số đã thanh toán trước khi ghi hóa đơn.
+            // F531-F533: tính tiền phòng từ Invoice đã chỉnh hoặc Booking.TotalAmount;
+            // cộng ServiceUsage chưa hủy, trừ các Payment Succeeded (Refund là số âm).
+            // collectedAmount phải bằng toàn bộ số dư để không check-out khi còn thiếu tiền.
             var serviceAmount = await db.ServiceUsages
                 .Where(usage => usage.BookingId == booking.Id && !usage.IsVoided)
                 .SumAsync(usage => (decimal?)(usage.Quantity * usage.UnitPrice)) ?? 0;
@@ -108,7 +126,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
                     PaidAt = now
                 });
 
-            // Hóa đơn và khoản thu còn thiếu được lưu cùng lần check-out.
+            // F532/F534: nếu chưa có Invoice thì lập tại check-out; nếu có thì cập nhật.
+            // Ghi phần vừa thu vào Payments, Invoice thành Paid cùng trạng thái booking.
             if (invoice is null)
             {
                 invoice = new Invoice { BookingId = booking.Id, IssuedAt = now };
@@ -136,7 +155,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> ExtendAsync(string code, DateOnly newCheckOut, DateOnly today) =>
         ModifyAsync(code, async booking =>
         {
-            // Gia hạn kiểm tra các đêm mới và cập nhật tổng tiền theo giá từng đêm.
+            // F571/F576: chỉ gia hạn Confirmed/CheckedIn, ngày trả mới phải tăng
+            // và tổng đêm không vượt StayRules.MaxNights.
             if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.CheckedIn))
                 return "Chỉ gia hạn đặt phòng đã xác nhận hoặc đang ở.";
             if (newCheckOut <= booking.CheckOutDate || newCheckOut <= today)
@@ -144,12 +164,15 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             if (newCheckOut.DayNumber - booking.CheckInDate.DayNumber > StayRules.MaxNights)
                 return $"Tổng thời gian lưu trú tối đa {StayRules.MaxNights} đêm.";
 
-            // Chỉ kiểm tra các đêm tăng thêm
+            // Chỉ đếm công suất các đêm tăng thêm; nếu đã gán RoomId thì phòng cụ thể
+            // cũng phải không bị booking khác chiếm ở các đêm đó.
             if (await RoomAvailability.CountAsync(db, booking.RoomTypeId, booking.CheckOutDate, newCheckOut) <= 0)
                 return "Loại phòng đã hết trong các đêm gia hạn.";
             if (booking.RoomId is { } roomId && !await FreeRooms(booking, booking.CheckOutDate, newCheckOut).AnyAsync(room => room.Id == roomId))
                 return "Phòng hiện tại đã được gán cho khách khác (hoặc đang bảo trì). Hãy đổi phòng trước.";
 
+            // Với mỗi đêm mới, ưu tiên SeasonalRate phù hợp; nếu không có thì dùng
+            // NightlyRate đã chụp ở booking. Cộng vào tổng rồi mới đổi CheckOutDate.
             var rates = await db.SeasonalRates.AsNoTracking()
                 .Where(rate => rate.RoomTypeId == booking.RoomTypeId
                     && rate.Start < newCheckOut
@@ -168,7 +191,9 @@ public sealed class StayStore(AppDbContext db) : IStayStore
     public Task<OpResult<StayDto>> ChangeRoomAsync(string code, int roomId, DateOnly today) =>
         ModifyAsync(code, async booking =>
         {
-            // Khách đang ở chỉ chuyển sang phòng Available; phòng cũ được đánh dấu cần dọn.
+            // F572-F575: cho đổi khi Confirmed/CheckedIn. FreeRooms kiểm tra
+            // cùng RoomType, không Maintenance và không trùng booking khác.
+            // Nếu khách đang ở, phòng mới phải Available; phòng cũ thành Dirty.
             if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.CheckedIn))
                 return "Chỉ đổi phòng cho đặt phòng đã xác nhận hoặc đang ở.";
             if (booking.RoomId == roomId) return "Khách đã ở phòng này.";
@@ -212,11 +237,15 @@ public sealed class StayStore(AppDbContext db) : IStayStore
             && !others.Any(otherBooking => otherBooking.RoomId == room.Id && otherBooking.CheckInDate < to && otherBooking.CheckOutDate > from));
     }
 
+    // Số tiền đã thu trừ các khoản hoàn tiền; dùng để tính số dư lúc check-out.
     private async Task<decimal> PaidAsync(int bookingId) =>
         (await db.Payments.Where(payment => payment.BookingId == bookingId && payment.Status == "Succeeded")
             .Select(payment => new { payment.Type, payment.Amount }).ToListAsync())
         .Sum(payment => payment.Type == "Refund" ? -payment.Amount : payment.Amount);
 
+    // F515/F576: các thao tác sửa lưu trú dùng chung transaction này.
+    // Khóa RoomType trước rồi Booking để nhất quán với BookingStore/worker;
+    // chỉ SaveChanges và commit nếu callback kiểm tra xong và trả null.
     /// <param name="change">Trả về thông báo lỗi, hoặc null nếu thay đổi hợp lệ.</param>
     private async Task<OpResult<StayDto>> ModifyAsync(string code, Func<Booking, Task<string?>> change)
     {
@@ -252,6 +281,8 @@ public sealed class StayStore(AppDbContext db) : IStayStore
         return await GetAsync(code);
     }
 
+    // F52/F53: dựng DTO màn lưu trú từ Booking, Guest, Invoice, ServiceUsage và Payment.
+    // Balance = max(tổng tiền - payment thành công + refund, 0), để FE thấy số còn thu.
     private async Task<List<StayDto>> ToDtosAsync(IQueryable<Booking> query)
     {
         var stayRecords = await query.Select(booking => new

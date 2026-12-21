@@ -13,9 +13,15 @@ namespace ASPHotelM2631.Web.Controllers.Accounting;
 [Route("api/accounting")]
 public sealed class AccountingServicesController(AppDbContext db) : AccountingControllerBase(db)
 {
+    // POST /api/accounting/bookings/{code}/services: chỉ thêm khi khách CheckedIn.
+    // Đọc giá dịch vụ hiện tại rồi chụp UnitPrice vào ServiceUsage; sau đó tính lại
+    // Invoice nếu đã lập và ghi AuditLog trong cùng transaction.
     [HttpPost("bookings/{code}/services")]
     public async Task<IActionResult> AddService(string code, UsageRequest request)
     {
+        // Chỉ CheckedIn mới dùng dịch vụ. Kiểm tra Quantity và Service.IsActive,
+        // chụp UnitPrice vào ServiceUsage để giá danh mục thay đổi sau này không
+        // sửa hóa đơn cũ. Invoice/AuditLog được cập nhật trong cùng transaction.
         if (request.Quantity < 1 || request.Quantity > 100)
             return BadRequest(new { message = "Số lượng dịch vụ phải từ 1 đến 100." });
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
@@ -37,6 +43,7 @@ public sealed class AccountingServicesController(AppDbContext db) : AccountingCo
         };
         db.ServiceUsages.Add(usage);
         await db.SaveChangesAsync();
+        // Nếu hóa đơn đã tồn tại, cộng lại tiền dịch vụ và trạng thái thanh toán ngay.
         await RefreshInvoiceAsync(booking.Id);
         await AuditAsync("ServiceUsage.Add", "ServiceUsage", usage.ServiceUsageId.ToString(), null,
             new { usage.ServiceId, usage.Quantity, usage.UnitPrice });
@@ -44,9 +51,15 @@ public sealed class AccountingServicesController(AppDbContext db) : AccountingCo
         return Ok(new { usage.ServiceUsageId, usage.Quantity, usage.UnitPrice });
     }
 
+    // DELETE /api/accounting/services/{id}: đánh dấu IsVoided, không xóa dòng khỏi DB.
+    // Chỉ hủy trước check-out và khi tổng Invoice sau hủy vẫn >= số đã thanh toán;
+    // tính lại Invoice và lưu AuditLog để xem được lịch sử thay đổi.
     [HttpDelete("services/{id:int}")]
     public async Task<IActionResult> VoidService(int id)
     {
+        // F75: hủy mềm bằng IsVoided thay vì DELETE để giữ lịch sử tính tiền.
+        // Chỉ cho khi CheckedIn và tổng mới >= đã thu; sau đó làm mới Invoice,
+        // ghi AuditLog trước khi commit.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         var usage = await db.ServiceUsages
             .Include(item => item.Booking)

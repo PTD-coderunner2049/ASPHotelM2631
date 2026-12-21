@@ -5,7 +5,8 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
     public async Task<StartOutcome> StartAsync(string userId, string bookingCode)
     {
         var nowUtc = DateTime.UtcNow;
-        // Ghi Pending trước khi gọi Stripe để có TxnRef đối chiếu lúc trình duyệt quay lại.
+        // F441: store trước tiên kiểm tra quyền sở hữu và trạng thái Held, rồi tạo
+        // Payment Pending với TxnRef duy nhất. TxnRef dùng để nối DB với Stripe.
         var (code, pending, error) = await store.CreatePendingAsync(userId, bookingCode, nowUtc);
         if (code != StartCode.Ok || pending is null)
             return new StartOutcome(code, Error: error);
@@ -21,7 +22,8 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
         }
         catch
         {
-            // Stripe lỗi: bản ghi Pending không được để lại như một phiên còn thanh toán được.
+            // Nếu Stripe không tạo được Checkout, đổi Pending -> Failed để request mới
+            // có thể thử lại; lỗi vẫn được ném lên HTTP middleware xử lý.
             await store.FailPendingAsync(pending.TxnRef);
             throw;
         }
@@ -31,21 +33,25 @@ public sealed class PaymentService(IPaymentStore store, IPaymentGateway gateway,
             new PaymentLinkDto(checkout.Url, pending.TxnRef, checkout.ExpiresAtUtc));
     }
 
+    // Store kiểm tra chủ booking trước khi trả lịch sử giao dịch.
     public Task<IReadOnlyList<PaymentDto>?> ListAsync(string userId, string bookingCode) =>
         store.ListAsync(userId, bookingCode);
 
 public async Task<PaymentResultDto?> HandleReturnAsync(string sessionId)
 {
-    // Không tin query string về trạng thái: hỏi Stripe bằng session_id rồi mới cập nhật DB.
+    // F442: session_id từ URL chỉ là khóa tra cứu. Hỏi Stripe để lấy kết quả thật;
+    // không dùng một tham số success/status do trình duyệt tự cung cấp.
     var result = await gateway.GetResultAsync(sessionId);
     if (result is null) return null;
 
-    // ApplyAsync xử lý lặp an toàn; tiền đã thu nhưng hết phòng được đánh dấu PaidNeedsRefund.
+    // ApplyAsync ghi Payment đúng một lần. Nếu hold đã hết hạn, store kiểm tra lại
+    // công suất; đã thu tiền nhưng hết phòng sẽ thành PaidNeedsRefund để đối soát.
     var applied = await store.ApplyAsync(result, DateTime.UtcNow);
     if (applied is ApplyCode.InvalidAmount or ApplyCode.NotFound) return null;
     var dto = await store.GetResultAsync(result.TxnRef);
 
-    // Handled chỉ xảy ra một lần, nên F5 trang return không gửi lại mail
+    // F451-F453: chỉ lần đầu xử lý thành công mới đọc email/kỳ ở và gửi xác nhận.
+    // Truy cập lại URL return không gửi thêm email vì kết quả là AlreadyProcessed.
     if (applied == ApplyCode.Handled
         && dto is { PaymentStatus: "Succeeded", BookingStatus: "Confirmed" })
     {

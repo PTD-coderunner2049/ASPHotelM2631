@@ -14,6 +14,9 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         incident.CreatedAt, incident.ResolvedAt, incident.Resolution, incident.Category);
 
     // ---------- F54: báº£ng tÃ¬nh tráº¡ng phÃ²ng ----------
+    // F541-F544: dựng bảng từ Rooms; truy vấn con lấy booking CheckedIn,
+    // lượt Confirmed đến hôm nay và số RoomIncidents chưa xử lý.
+    // AsNoTracking vì route này chỉ đọc dữ liệu.
     public async Task<IReadOnlyList<RoomBoardItem>> GetBoardAsync(DateOnly today)
     {
         var roomBoardData = await db.Rooms.AsNoTracking()
@@ -52,6 +55,9 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             roomData.UnresolvedIncidentCount)).ToList();
     }
 
+    // Chỉ phòng đang hoạt động được trả về; booking sắp tới được đọc theo RoomId đã gán.
+    // F54: dùng Room.Id, không phải RoomNumber; chỉ lấy booking Confirmed
+    // đã được gán phòng này và sắp theo ngày check-in.
     public async Task<RoomOperationDetailDto?> GetDetailAsync(int roomId)
     {
         var room = await db.Rooms.AsNoTracking()
@@ -71,6 +77,8 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         return new RoomOperationDetailDto(room.Id, room.RoomNumber, room.Status.ToString(), upcoming);
     }
     // ---------- F55: buá»“ng phÃ²ng ----------
+    // F551: Dirty có thể đến từ checkout, đổi phòng hoặc worker chuẩn bị phòng.
+    // Cleaning là các phòng nhân viên đã bấm bắt đầu dọn nhưng chưa hoàn tất.
     public async Task<IReadOnlyList<RoomStatusDto>> GetCleaningListAsync()
     {
         // API danh sách dọn chỉ trả phòng Dirty và Cleaning; phòng Available chưa tới hạn không xuất hiện.
@@ -81,6 +89,9 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         return rooms.Select(Map).ToList();
     }
 
+    // F552-F554: trình tự thông thường Dirty -> Cleaning -> Available.
+    // Các UPDATE bên dưới chứa cả trạng thái nguồn trong WHERE; nếu trạng thái
+    // đã bị request khác đổi, số dòng sửa bằng 0 và API trả Conflict.
     public async Task<OpResult<RoomStatusDto>> SetCleaningStatusAsync(int roomId, RoomStatus target)
     {
         // Chỉ chuyển Cần dọn -> Đang dọn -> Sạch; không đổi phòng có khách hoặc bảo trì.
@@ -113,6 +124,8 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
     }
 
     // ---------- F56: sá»± cá»‘ phÃ²ng ----------
+    // F561: lưu nguyên nội dung báo cáo vào RoomIncidents cùng loại, người báo,
+    // thời điểm và BlocksRoom. Chỉ một phiếu chưa xử lý được mở trên mỗi phòng.
     public async Task<OpResult<IncidentDto>> ReportAsync(
         int roomId, string category, string? description, bool blocksRoom, string userId, DateTime now)
     {
@@ -128,6 +141,7 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         var room = await db.Rooms.FirstOrDefaultAsync(room => room.Id == roomId && room.IsActive);
         if (room is null) return OpResult<IncidentDto>.NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
 
+        // Phiếu đã đóng vẫn giữ trong DB; chỉ ResolvedAt=null chặn báo cáo mới.
         if (await db.RoomIncidents.AnyAsync(incident =>
                 incident.RoomId == roomId && incident.ResolvedAt == null))
             return OpResult<IncidentDto>.Conflict(
@@ -151,6 +165,9 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
         return OpResult<IncidentDto>.Ok(await FindAsync(incident.Id));
     }
 
+    // Phiếu đã xử lý vẫn lưu trong RoomIncidents và hiện ra khi openOnly=false.
+    // F562: openOnly=true thêm điều kiện ResolvedAt=null;
+    // false lấy cả phiếu đã xử lý để lễ tân/quản lý xem lại lịch sử.
     public async Task<IReadOnlyList<IncidentDto>> ListIncidentsAsync(bool openOnly) =>
         await db.RoomIncidents.AsNoTracking()
             .Where(incident => !openOnly || incident.ResolvedAt == null)
@@ -159,6 +176,10 @@ public sealed class RoomOperationStore(AppDbContext db) : IRoomOperationStore
             .ToListAsync();
 
    
+    // Đóng phiếu bằng ResolvedAt/Resolution; nếu phiếu khóa phòng thì xét mở lại phòng.
+    // F563-F565: ghi ResolvedAt/Resolution, không xóa báo cáo gốc.
+    // Với phiếu BlocksRoom, chỉ mở phòng khi không còn phiếu chặn nào khác;
+    // có khách đang ở thì về Occupied, nếu không thì về Dirty để dọn.
     public async Task<OpResult<IncidentDto>> ResolveAsync(
         int incidentId, string resolution, DateTime now)
     {

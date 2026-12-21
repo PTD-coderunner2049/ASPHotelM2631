@@ -5,7 +5,9 @@ namespace ASPHotelM2631.Infrastructure.Persistence;
 
 internal static class RoomAvailability
 {
-    // Booking còn chiếm chỗ: đã xác nhận, đang ở, hoặc đang giữ chỗ mà chưa hết hạn
+    // Một booking chiếm công suất khi Confirmed/CheckedIn; Held chỉ tính khi chưa hết hạn.
+    // Pending tại quầy/điện thoại vẫn được tính; Pending online chỉ tính khi hold còn hạn.
+    // Điều kiện này dùng chung cho tìm công suất, tạo hold và kiểm tra gia hạn.
     public static IQueryable<Booking> Occupying(this IQueryable<Booking> bookings, DateTime nowUtc) =>
         bookings.Where(b => b.Status == BookingStatus.Confirmed
                          || b.Status == BookingStatus.CheckedIn
@@ -16,8 +18,8 @@ internal static class RoomAvailability
     public static async Task<int> CountAsync(AppDbContext db, int roomTypeId, DateOnly checkIn, DateOnly checkOut,
         int? excludedBookingId = null, CancellationToken cancellationToken = default)
     {
-        // Booking online giữ công suất theo loại phòng; chưa cần có RoomId cụ thể.
-        // Công suất chỉ tính phòng đang hoạt động và không bảo trì.
+        // F423/F431: online booking giữ công suất theo RoomTypeId, chưa có RoomId.
+        // Đếm phòng vật lý còn hoạt động, cùng loại và không Maintenance làm sức chứa.
         var capacity = await db.Rooms.CountAsync(r =>
             r.IsActive && r.RoomTypeId == roomTypeId && r.Status != RoomStatus.Maintenance, cancellationToken);
         if (capacity == 0) return 0;
@@ -30,8 +32,9 @@ internal static class RoomAvailability
             .Select(b => new { b.CheckInDate, b.CheckOutDate })
             .ToListAsync(cancellationToken);
 
-        // Tính từng đêm của [checkIn, checkOut), rồi lấy số phòng còn ít nhất.
-        // Nhờ vậy booking chồng lấn một phần kỳ ở vẫn được tính đúng.
+        // Lấy các booking chiếm loại phòng và giao với khoảng [checkIn, checkOut).
+        // Mỗi đêm trừ số booking đang chiếm; kết quả là số phòng còn ít nhất
+        // trong toàn kỳ, nên chỉ cần một đêm hết phòng thì không cho tạo hold.
         var minLeft = capacity;
         for (var night = checkIn; night < checkOut; night = night.AddDays(1))
         {
