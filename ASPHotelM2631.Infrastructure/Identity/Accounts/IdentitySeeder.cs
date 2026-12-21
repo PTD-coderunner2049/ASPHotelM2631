@@ -28,9 +28,6 @@ public static class IdentitySeeder
 
         await EnsureUserAsync(users, "khach@hotel.test",      "Khách Hàng Thử",   RoleNames.Customer);
         await EnsureUserAsync(users, "letan@hotel.test",      "Lễ Tân Thử",       RoleNames.Receptionist);
-        await EnsureUserAsync(users, "buongphong@hotel.test", "Buồng Phòng Thử",  RoleNames.Housekeeping);
-        await EnsureUserAsync(users, "ketoan@hotel.test",     "Kế Toán Thử",      RoleNames.Accountant);
-        await EnsureUserAsync(users, "manager@hotel.test",    "Quản Lý Thử",      RoleNames.Manager);
         await EnsureUserAsync(users, "admin@hotel.test",      "Quản Trị Thử",     RoleNames.Admin);
     }
 

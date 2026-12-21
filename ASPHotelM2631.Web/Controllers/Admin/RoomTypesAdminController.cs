@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ASPHotelM2631.Web.Controllers.Admin;
 
-[ApiController, Authorize(Roles = RoleNames.Admin + "," + RoleNames.Manager)]
+[ApiController, Authorize(Roles = RoleNames.Admin)]
 [Route("api/admin/room-types")]
 public sealed class RoomTypesAdminController(IRoomTypeAdminService service) : ControllerBase
 {

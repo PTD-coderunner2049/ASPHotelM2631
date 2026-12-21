@@ -19,7 +19,7 @@ public sealed class RoomIncidentSqlTests(BranchApiFixture api) : IClassFixture<B
         Expected = "Cả hai sự cố đã đóng. Phòng chuyển từ Maintenance sang Dirty để chờ dọn.")]
     public async Task ConcurrentResolutionsReleaseTheRoom()
     {
-        var manager = await api.Token(RoleNames.Manager);
+        var manager = await api.Token(RoleNames.Admin);
         var path = $"/api/staff/rooms/{api.Room101}/incidents";
         var firstId = await ReportAsync("Rò nước");
         var secondId = await ReportAsync("Hỏng điều hòa");

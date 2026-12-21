@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ASPHotelM2631.Web.Controllers.Accounting;
 
 [ApiController]
-[Authorize(Roles = $"{RoleNames.Accountant},{RoleNames.Admin}")]
+[Authorize(Roles = $"{RoleNames.Receptionist},{RoleNames.Admin}")]
 [Route("api/accounting")]
 public sealed class AccountingServicesController(AppDbContext db) : AccountingControllerBase(db)
 {
