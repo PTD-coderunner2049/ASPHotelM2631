@@ -15,7 +15,9 @@ export async function downloadInvoicePdf(bill) {
   const { PDFDocument, rgb } = window.PDFLib;
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(window.fontkit);
-  const font = await pdf.embedFont(await fontResponse.arrayBuffer(), { subset: true });
+  // fontkit có thể làm mất glyph tiếng Việt khi subset; nhúng font đầy đủ để
+  // chữ và dấu trong PDF giữ đúng vị trí. File tăng tối đa khoảng 2 MB.
+  const font = await pdf.embedFont(await fontResponse.arrayBuffer(), { subset: false });
   pdf.setTitle(`Hóa đơn ${bill.code}`);
   pdf.setAuthor("Aurora Hotel");
 

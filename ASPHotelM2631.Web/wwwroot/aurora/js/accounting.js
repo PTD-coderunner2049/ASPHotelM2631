@@ -9,6 +9,9 @@ const session = getSession();
 const page = document.body.dataset.accountingPage || "invoices";
 const codeState = { code: "", bill: null, services: [] };
 const today = new Date().toISOString().slice(0, 10);
+let revenueRequest = null;
+let lastRevenueQuery = null;
+let lastRevenueLoadedAt = 0;
 
 function layout(content) {
   const name = session?.user?.fullName || "Kế toán";
@@ -111,10 +114,27 @@ async function refreshInvoices() {
 async function refreshRevenue() {
   const form = document.getElementById("revenue-form");
   const values = Object.fromEntries(new FormData(form));
-  const report = await api(`/api/accounting/revenue${query(values)}`, { auth: true });
-  document.getElementById("revenue-result").innerHTML =
-    `<p><strong>Tổng thu: ${money(report.total)}</strong> · ${report.transactionCount} giao dịch</p>` +
-    table(["Ngày", "Doanh thu"], report.daily.map((item) => [esc(item.date), money(item.amount)]));
+  const requestQuery = query(values);
+  // Gộp request đang chạy và bỏ các lần bấm lặp trong 3 giây. Sau đó vẫn cho
+  // tải lại cùng khoảng ngày để kế toán thấy doanh thu mới phát sinh.
+  if (revenueRequest) return revenueRequest;
+  if (requestQuery === lastRevenueQuery && Date.now() - lastRevenueLoadedAt < 3_000) return;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  revenueRequest = (async () => {
+    const report = await api(`/api/accounting/revenue${requestQuery}`, { auth: true });
+    document.getElementById("revenue-result").innerHTML =
+      `<p><strong>Tổng thu: ${money(report.total)}</strong> · ${report.transactionCount} giao dịch</p>` +
+      table(["Ngày", "Doanh thu"], report.daily.map((item) => [esc(item.date), money(item.amount)]));
+    lastRevenueQuery = requestQuery;
+    lastRevenueLoadedAt = Date.now();
+  })();
+  try {
+    await revenueRequest;
+  } finally {
+    revenueRequest = null;
+    button.disabled = false;
+  }
 }
 
 async function refreshReconciliation() {
