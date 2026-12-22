@@ -158,6 +158,7 @@ app.addEventListener("click", async (event) => {
   if (!button) return;
   try {
     if (button.classList.contains("invoice-code")) await loadBill(button.dataset.code);
+    else if (button.id === "revenue-report") await refreshRevenue();
     else if (button.id === "issue-invoice") {
       await api(`/api/accounting/bookings/${encodeURIComponent(codeState.code)}/invoice`,
         { method: "POST", auth: true });
