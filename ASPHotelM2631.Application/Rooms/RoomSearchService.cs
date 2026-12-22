@@ -28,8 +28,8 @@ public sealed class RoomSearchService(IRoomQueries queries) : IRoomSearchService
         if (r.Page < 1 || r.PageSize < 1 || r.PageSize > MaxPageSize)
             return Fail($"Trang phải từ 1 và kích thước trang từ 1 đến {MaxPageSize}.");
 
-        // Infrastructure lọc phòng hoạt động/không bảo trì và phòng đã gán booking trùng ngày;
-        // service thêm tổng tiền nếu có đủ ngày.
+        // Infrastructure lọc phòng hoạt động/không bảo trì, booking trùng phòng
+        // và số chỗ còn theo loại; service thêm tổng tiền nếu có đủ ngày.
         var page = await queries.SearchAsync(r);
 
         if (nights > 0)   // có ngày thì tính luôn tổng tiền cho cả kỳ lưu trú

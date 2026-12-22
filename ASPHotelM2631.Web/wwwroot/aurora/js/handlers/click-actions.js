@@ -5,6 +5,7 @@ import * as bookingActions from "./click/bookings.js";
 import * as navigationActions from "./click/navigation.js";
 import * as operationsActions from "./click/operations.js";
 import { showRoomChoices } from "./click/room-change.js";
+import { recordClick } from "../core/api.js";
 
 const actions = {
   go: navigationActions.navigateTo,
@@ -31,6 +32,11 @@ const actions = {
   openDeleteWarning: adminActions.openDeleteWarning,
   deactivateRoom: adminActions.deactivateRoom,
   reactivateRoom: adminActions.reactivateRoom,
+  deactivateUser: adminActions.deactivateUser,
+  reactivateUser: adminActions.reactivateUser,
+  showUserActivity: adminActions.showUserActivity,
+  closeUserActivity: adminActions.closeUserActivity,
+  refreshUserActivity: adminActions.refreshUserActivity,
   cancelEdit: adminActions.cancelAdminEdit,
   dismissStaffPassword: adminActions.dismissStaffPassword,
   resetStaffPassword: adminActions.resetStaffPassword,
@@ -43,8 +49,10 @@ const actions = {
 };
 
 export async function handleClick(event, dependencies) {
-  const element = event.target.closest("[data-click]");
+  const element = event.target.closest("button, [data-click]");
   if (!element) return;
+
+  recordClick(element.textContent.trim() || element.dataset.click || "button");
 
   const actionFunction = actions[element.dataset.click];
   if (!actionFunction) return;

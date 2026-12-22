@@ -10,7 +10,7 @@ using StripeException = Stripe.StripeException;
 namespace ASPHotelM2631.Web.Controllers.Accounting;
 
 [ApiController]
-[Authorize(Roles = $"{RoleNames.Receptionist},{RoleNames.Admin}")]
+[Authorize(Roles = $"{RoleNames.Accountant},{RoleNames.Admin}")]
 [Route("api/accounting")]
 public sealed class AccountingReconciliationController(AppDbContext db, IConfiguration configuration) : AccountingControllerBase(db)
 {

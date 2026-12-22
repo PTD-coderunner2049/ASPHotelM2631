@@ -94,7 +94,8 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
         if (r.Success)
         {
             var b = await db.Bookings.AsNoTracking().Where(x => x.Id == pay.BookingId)
-                .Select(x => new { x.RoomTypeId, x.Status, x.HoldExpiresAt, x.CheckInDate, x.CheckOutDate })
+                .Select(x => new { x.RoomTypeId, x.RoomId, x.Status, x.HoldExpiresAt,
+                    x.CheckInDate, x.CheckOutDate })
                 .FirstAsync();
 
             // Khóa loại phòng để không chen với lượt đặt khác
@@ -102,10 +103,20 @@ public sealed class PaymentStore(AppDbContext db) : IPaymentStore
                 $"SELECT RoomTypeId AS Value FROM RoomTypes WITH (UPDLOCK, ROWLOCK) WHERE RoomTypeId = {b.RoomTypeId}")
                 .ToListAsync();
 
-            // Nếu hold hết hạn, chỉ xác nhận khi loại phòng vẫn còn công suất.
-            var canConfirm = b.Status == BookingStatus.Held
+            // Khi hold đã hết hạn, phòng được chọn có thể đã được người khác giữ.
+            // Kiểm tra cả công suất loại phòng và lịch của chính RoomId trước khi
+            // xác nhận; tiền đã thu nhưng không còn phòng sẽ cần hoàn.
+            var roomStillUsable = b.RoomId is not { } roomId || await db.Rooms
+                .AnyAsync(room => room.Id == roomId && room.IsActive
+                    && room.Status != RoomStatus.Maintenance);
+            var roomStillFree = b.RoomId is not { } selectedRoomId || !await db.Bookings
+                .Occupying(now).AnyAsync(other => other.Id != pay.BookingId
+                    && other.RoomId == selectedRoomId && other.CheckInDate < b.CheckOutDate
+                    && other.CheckOutDate > b.CheckInDate);
+            var canConfirm = b.Status == BookingStatus.Held && roomStillUsable
                 && (b.HoldExpiresAt > now
-                    || await RoomAvailability.CountAsync(db, b.RoomTypeId, b.CheckInDate, b.CheckOutDate) > 0);
+                    || (roomStillFree && await RoomAvailability.CountAsync(db,
+                        b.RoomTypeId, b.CheckInDate, b.CheckOutDate) > 0));
 
             // Nếu không thể xác nhận, giữ tiền ở trạng thái cần hoàn để kế toán xử lý.
             if (canConfirm)

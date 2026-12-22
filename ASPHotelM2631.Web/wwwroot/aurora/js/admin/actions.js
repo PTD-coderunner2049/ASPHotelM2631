@@ -41,6 +41,7 @@ export async function saveAdmin(values, { ctx, reload }) {
     rooms: "/api/admin/rooms",
     services: "/api/admin/services",
     employees: "/api/admin/staff",
+    users: "/api/admin/users",
   };
   const route = routes[key];
   if (!route) throw new Error("Danh mục không hợp lệ.");
@@ -72,7 +73,7 @@ export async function saveAdmin(values, { ctx, reload }) {
       description: values.description,
       unitPrice: Number(values.price),
     };
-  } else {
+  } else if (key === "employees") {
     body = editing
       ? { fullName: values.name, phone: values.phone }
       : {
@@ -81,6 +82,8 @@ export async function saveAdmin(values, { ctx, reload }) {
           phone: values.phone,
           role: values.role,
         };
+  } else {
+    body = { fullName: values.name, email: values.email, phoneNumber: values.phone };
   }
   const result = await api(path, {
     method: editing ? "PUT" : "POST",

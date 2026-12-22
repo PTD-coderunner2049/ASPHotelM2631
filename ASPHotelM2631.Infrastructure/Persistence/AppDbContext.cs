@@ -20,11 +20,30 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ServiceUsage> ServiceUsages => Set<ServiceUsage>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Keep this call so ASP.NET Identity tables are included in the model.
         base.OnModelCreating(builder);
+
+        builder.Entity<ActivityLog>(entity =>
+        {
+            entity.HasKey(log => log.ActivityLogId);
+            entity.Property(log => log.UserId).HasMaxLength(450);
+            entity.Property(log => log.ActivityType).HasMaxLength(32).IsRequired();
+            entity.Property(log => log.ActionName).HasMaxLength(256).IsRequired();
+            entity.Property(log => log.HttpMethod).HasMaxLength(16).IsRequired();
+            entity.Property(log => log.RequestPath).HasMaxLength(2048).IsRequired();
+            entity.Property(log => log.IpAddress).HasMaxLength(64);
+            entity.Property(log => log.UserAgent).HasMaxLength(1024);
+            entity.HasIndex(log => new { log.UserId, log.CreatedAtUtc });
+            entity.HasIndex(log => log.CreatedAtUtc);
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(log => log.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
 
         builder.Entity<EmailOtp>(entity =>
         {

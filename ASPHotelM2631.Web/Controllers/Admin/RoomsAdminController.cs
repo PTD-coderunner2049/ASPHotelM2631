@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace ASPHotelM2631.Web.Controllers.Admin;
 
-[ApiController, Authorize(Roles = RoleNames.Admin + "," + RoleNames.Receptionist), Route("api/admin/rooms")]
+[ApiController, Authorize(Roles = RoleNames.Admin + "," + RoleNames.Manager), Route("api/admin/rooms")]
 public sealed class RoomsAdminController(IRoomAdminService service) : ControllerBase
 {
     [HttpGet] public Task<IReadOnlyList<RoomDto>> List(int? floor, int? roomTypeId, string? status, bool? isActive) => service.ListAsync(floor, roomTypeId, status, isActive);

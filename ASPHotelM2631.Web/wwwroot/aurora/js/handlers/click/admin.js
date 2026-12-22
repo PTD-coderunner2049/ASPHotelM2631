@@ -6,6 +6,28 @@ export function editAdminItem(id, dependencies) {
   dependencies.render();
 }
 
+export async function showUserActivity(id, dependencies) {
+  dependencies.ctx.userActivityId = id;
+  dependencies.ctx.activityLogs = [];
+  dependencies.render();
+  const logs = await api(`/api/admin/activity-logs?userId=${encodeURIComponent(id)}`, { auth: true });
+  dependencies.ctx.activityLogs = Array.isArray(logs) ? logs : [];
+  dependencies.render();
+}
+
+export function closeUserActivity(id, dependencies) {
+  delete dependencies.ctx.userActivityId;
+  dependencies.render();
+}
+
+export async function refreshUserActivity(id, dependencies) {
+  const userId = dependencies.ctx.userActivityId;
+  if (!userId) return;
+  const logs = await api(`/api/admin/activity-logs?userId=${encodeURIComponent(userId)}`, { auth: true });
+  dependencies.ctx.activityLogs = Array.isArray(logs) ? logs : [];
+  dependencies.render();
+}
+
 export function openRoomCreateWarning(id, dependencies) {
   dependencies.ctx.adminWarning = true;
   dependencies.ctx.adminWarningAction = "create";
@@ -51,7 +73,9 @@ export function dismissStaffPassword(id, dependencies) {
 
 export async function resetStaffPassword(id, dependencies) {
   if (!confirm("Đặt lại mật khẩu cho nhân viên này?")) return;
-  const result = await api(`/api/admin/staff/${encodeURIComponent(id)}/reset-password`, {
+  const collection = dependencies.ctx.adminCollection || "employees";
+  const route = collection === "users" ? "users" : "staff";
+  const result = await api(`/api/admin/${route}/${encodeURIComponent(id)}/reset-password`, {
     method: "POST",
     auth: true,
   });
@@ -81,6 +105,18 @@ export async function deleteAdminItem(id, dependencies) {
   });
 
   await dependencies.reload("Đã xóa dữ liệu.");
+}
+
+export async function deactivateUser(id, dependencies) {
+  if (!confirm("Tạm khóa tài khoản này?")) return;
+  await api(`/api/admin/users/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { isActive: false }, auth: true });
+  await dependencies.reload("Đã tạm khóa tài khoản.");
+}
+
+export async function reactivateUser(id, dependencies) {
+  if (!confirm("Kích hoạt lại tài khoản này?")) return;
+  await api(`/api/admin/users/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { isActive: true }, auth: true });
+  await dependencies.reload("Đã kích hoạt lại tài khoản.");
 }
 
 export async function deactivateRoom(id, dependencies) {

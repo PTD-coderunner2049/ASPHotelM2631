@@ -20,8 +20,8 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
 
     public async Task<PagedResult<RoomDto>> SearchAsync(RoomSearchRequest c)
     {
-        // Đây là danh sách phòng vật lý để hiển thị; booking online chưa gán RoomId
-        // được tính vào công suất loại phòng ở RoomAvailability khi tạo booking.
+        // Tìm phòng vật lý để khách chọn. Booking cũ chưa gán RoomId vẫn chiếm
+        // công suất loại phòng, nên phải tính cả hai mức trước khi hiển thị.
         var rooms = PublicRooms();
 
         if (c.RoomTypeId is { } typeId) rooms = rooms.Where(r => r.RoomTypeId == typeId);
@@ -29,16 +29,32 @@ public sealed class RoomQueries(AppDbContext db) : IRoomQueries
         if (c.MinPrice is { } min) rooms = rooms.Where(r => r.RoomType.BasePrice >= min);
         if (c.MaxPrice is { } max) rooms = rooms.Where(r => r.RoomType.BasePrice <= max);
 
-        // Khoảng ngày là [checkIn, checkOut); loại phòng chưa đủ để xác định RoomId nào trống.
-        // Chỉ loại các phòng đã được gán booking trùng lịch.
+        // Khoảng ngày là [checkIn, checkOut). Loại phòng đã hết công suất thì
+        // không trả thẻ phòng nào, kể cả khi booking cũ chưa gán RoomId.
         if (c.CheckIn is { } checkIn && c.CheckOut is { } checkOut)
         {
-            rooms = rooms.Where(r => !db.Bookings.Any(b =>
-                b.RoomId == r.Id
-                && b.Status != BookingStatus.Cancelled
-                && b.Status != BookingStatus.CheckedOut
-                && b.CheckInDate < checkOut
-                && b.CheckOutDate > checkIn));
+            var occupying = db.Bookings.Occupying(DateTime.UtcNow);
+            rooms = rooms.Where(r => !occupying.Any(b => b.RoomId == r.Id
+                && b.CheckInDate < checkOut && b.CheckOutDate > checkIn));
+
+            var candidates = await rooms.OrderBy(r => r.RoomType.BasePrice)
+                .ThenBy(r => r.RoomNumber).Select(ToDto).ToListAsync();
+            var slotsByType = new Dictionary<int, int>();
+            var available = new List<RoomDto>();
+            foreach (var candidate in candidates)
+            {
+                var candidateTypeId = candidate.RoomType.Id;
+                if (!slotsByType.TryGetValue(candidateTypeId, out var slots))
+                {
+                    slots = await RoomAvailability.CountAsync(db, candidateTypeId, checkIn, checkOut);
+                    slotsByType[candidateTypeId] = slots;
+                }
+                if (slots <= 0) continue;
+                available.Add(candidate);
+                slotsByType[candidateTypeId] = slots - 1;
+            }
+            return new PagedResult<RoomDto>(available.Skip((c.Page - 1) * c.PageSize)
+                .Take(c.PageSize).ToList(), c.Page, c.PageSize, available.Count);
         }
 
         var total = await rooms.CountAsync();

@@ -5,6 +5,7 @@ export const db = {
   types: [],
   services: [],
   employees: [],
+  users: [],
   bookings: [],
   guests: [],
   issues: [],
@@ -121,7 +122,7 @@ export async function searchRooms(filters = {}) {
   return db.rooms;
 }
 
-export async function refresh(role) {
+export async function refresh(role, roomFilters = {}) {
   const types = await api("/api/room-types");
   db.types = types.map((item) => ({
     id: item.id,
@@ -135,7 +136,12 @@ export async function refresh(role) {
   }));
 
   if (role === "customer" || role === "account") {
-    await searchRooms();
+    // Trang chủ mặc định hiển thị phòng còn bán cho đêm đang chọn, thay vì
+    // tải toàn bộ phòng vật lý kể cả loại đã được giữ hết chỗ.
+    await searchRooms({ ...roomFilters,
+      checkIn: roomFilters.checkIn || date(),
+      checkOut: roomFilters.checkOut || date(1),
+    });
     db.services = (await api("/api/services")).map((item) => ({
       id: item.serviceId,
       name: item.name,
@@ -239,4 +245,6 @@ export async function refresh(role) {
           isActive: item.isActive,
         }))
       : [];
+  db.users = session.user.role === "Admin"
+    ? (await api("/api/admin/users", { auth: true })).map((item) => ({ id: item.id, name: item.fullName, email: item.email, phone: item.phoneNumber, isActive: item.isActive })) : [];
 }

@@ -14,7 +14,7 @@ public sealed class StaffAdminStore(
     AppDbContext db) : IStaffAdminStore
 {
     private static bool IsStaffRole(string role) =>
-        role is RoleNames.Receptionist;
+        role is RoleNames.Receptionist or RoleNames.Housekeeping or RoleNames.Accountant or RoleNames.Manager;
 
     private async Task<(ApplicationUser? User, string? Role)> FindStaffAsync(string id)
     {

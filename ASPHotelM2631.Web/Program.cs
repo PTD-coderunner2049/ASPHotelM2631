@@ -28,7 +28,9 @@ using ASPHotelM2631.Infrastructure.Persistence.Admin.Rooms;
 using ASPHotelM2631.Application.Admin.Services;
 using ASPHotelM2631.Infrastructure.Persistence.Admin.Services;
 using ASPHotelM2631.Application.Admin.Staff;
+using ASPHotelM2631.Application.Admin.Users;
 using ASPHotelM2631.Infrastructure.Payments;
+using ASPHotelM2631.Web.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -161,6 +163,8 @@ public class Program
         builder.Services.AddScoped<IServiceAdminStore, ServiceAdminStore>();
         builder.Services.AddScoped<IStaffAdminService, StaffAdminService>();
         builder.Services.AddScoped<IStaffAdminStore, StaffAdminStore>();
+        builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+        builder.Services.AddScoped<IUserAdminStore, UserAdminStore>();
 
         // Booking services
         builder.Services.AddScoped<IBookingStore, BookingStore>();
@@ -216,6 +220,7 @@ public class Program
         app.UseRateLimiter();
         // Xác thực token trước, rồi [Authorize] trên controller quyết định vai trò được gọi API.
         app.UseAuthentication();
+        app.UseMiddleware<ActivityLogMiddleware>();
         app.UseAuthorization();
 
         app.MapGet("/", () => Results.Redirect("/aurora/index.html"));

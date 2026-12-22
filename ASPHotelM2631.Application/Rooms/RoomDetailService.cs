@@ -24,7 +24,7 @@ public sealed class RoomDetailService(IRoomTypeQueries types) : IRoomDetailServi
                 checkIn, checkOut, nights,
                 TotalPrice: t.BasePrice * nights,
                 AvailableRooms: left,
-                CanAccommodate: true);
+                CanAccommodate: left > 0 && (r.Guests is null || r.Guests <= t.MaxGuests));
         }
 
         var amenities = (t.Amenities ?? "")
