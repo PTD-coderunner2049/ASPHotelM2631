@@ -152,7 +152,12 @@ app.addEventListener("change", (event) => {
 });
 
 async function reload(message) {
-  await refresh(role);
+  // Sau khi tạo/hủy booking, tải lại đúng khoảng ngày khách vừa tìm thay vì
+  // quay về danh sách phòng trống cho đêm mặc định.
+  await refresh(role, role === "customer" ? {
+    checkIn: ctx.start, checkOut: ctx.end, guests: ctx.guests,
+    roomTypeId: ctx.roomTypeId, maxPrice: ctx.maxPrice,
+  } : {});
   delete ctx.edit;
   render();
   if (message) toast(message);

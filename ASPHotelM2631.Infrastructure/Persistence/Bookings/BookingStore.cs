@@ -76,12 +76,54 @@ public sealed class BookingStore(AppDbContext db) : IBookingStore
                 if (left <= 0)
                     return new(BookingResultCode.SoldOut, Error: "Loại phòng này đã hết trong khoảng ngày bạn chọn.");
 
+                // Khách chọn phòng số cụ thể; client cũ không gửi RoomId thì hệ thống
+                // tự chọn một phòng trống. Việc chọn/kiểm tra đều nằm sau khóa loại
+                // phòng, nên hai lượt đặt trùng phòng và trùng ngày không cùng thành công.
+                var bookableRooms = db.Rooms.AsNoTracking().Where(r => r.RoomTypeId == n.RoomTypeId
+                    && r.IsActive && r.Status != RoomStatus.Maintenance);
+                if (n.RoomId is { } roomId)
+                    bookableRooms = bookableRooms.Where(r => r.Id == roomId);
+                else
+                    bookableRooms = bookableRooms.Where(r => r.MaxGuests >= n.Guests);
+                var room = await bookableRooms.OrderBy(r => r.RoomNumber).FirstOrDefaultAsync();
+                if (room is null)
+                    return n.RoomId is null
+                        ? new(BookingResultCode.SoldOut, Error: "Không còn phòng trống cho số khách bạn chọn.")
+                        : new(BookingResultCode.NotFound, Error: "Phòng được chọn không còn khả dụng.");
+                if (n.Guests > room.MaxGuests)
+                    return new(BookingResultCode.TooManyGuests,
+                        Error: $"Phòng {room.RoomNumber} tối đa {room.MaxGuests} khách.");
+                var occupied = db.Bookings.Occupying(now);
+                if (n.RoomId is not null)
+                {
+                    var roomOccupied = await occupied.AnyAsync(b => b.RoomId == room.Id
+                        && b.CheckInDate < n.CheckOut && b.CheckOutDate > n.CheckIn);
+                    if (roomOccupied)
+                        return new(BookingResultCode.SoldOut,
+                            Error: $"Phòng {room.RoomNumber} đã có người đặt trong khoảng ngày bạn chọn.");
+                }
+                else
+                {
+                    // Với client cũ, chọn phòng có đủ sức chứa và không trùng lịch
+                    // trong toàn bộ kỳ ở; không tạo thêm booking không gán phòng.
+                    room = await db.Rooms.AsNoTracking()
+                        .Where(r => r.RoomTypeId == n.RoomTypeId && r.IsActive
+                            && r.Status != RoomStatus.Maintenance && r.MaxGuests >= n.Guests
+                            && !occupied.Any(b => b.RoomId == r.Id
+                                && b.CheckInDate < n.CheckOut && b.CheckOutDate > n.CheckIn))
+                        .OrderBy(r => r.RoomNumber).FirstOrDefaultAsync();
+                    if (room is null)
+                        return new(BookingResultCode.SoldOut,
+                            Error: "Không còn phòng trống cho toàn bộ kỳ ở bạn chọn.");
+                }
+
                 // 3. Ghi booking
                 db.Bookings.Add(new Booking
                 {
                     Code = NewCode(),
                     GuestId = guest.GuestId,
                     RoomTypeId = n.RoomTypeId,
+                    RoomId = room.Id,
                     CheckInDate = n.CheckIn,
                     CheckOutDate = n.CheckOut,
                     GuestCount = n.Guests,

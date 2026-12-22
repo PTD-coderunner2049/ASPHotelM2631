@@ -10,7 +10,7 @@ public sealed class RoomTypeDetailRequest
 // Dữ liệu thô từ database (Infrastructure trả về, service dựng thành DTO)
 public sealed record RoomTypeRecord(
     int Id, string Name, string? Description, string? Amenities,
-    string? ImageUrl, decimal BasePrice);
+    string? ImageUrl, decimal BasePrice, int MaxGuests);
 
 public sealed record AvailabilityDto(
     DateOnly CheckIn, DateOnly CheckOut, int Nights,

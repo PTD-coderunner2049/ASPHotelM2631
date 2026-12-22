@@ -23,6 +23,7 @@ export async function bookRoom(values, dependencies) {
     auth: true,
     body: {
       roomTypeId: room.roomTypeId,
+      roomId: Number(room.id),
       checkIn: values.start,
       checkOut: values.end,
       guests: Number(values.guests),

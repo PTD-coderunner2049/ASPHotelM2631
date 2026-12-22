@@ -14,7 +14,8 @@ public sealed class BookingsController(IBookingService bookings, IWebHostEnviron
 {
     private string UserId => User.FindFirstValue("sub")!;
 
-    // Khách chọn loại phòng, ngày và số khách; booking mới ở trạng thái Held để chờ trả tiền.
+    // Giao diện gửi cả RoomId để giữ đúng phòng khách chọn; client cũ chỉ gửi
+    // RoomTypeId thì hệ thống tự chọn phòng. Booking Held chờ trả tiền.
     [HttpPost]
     public async Task<IActionResult> Create(CreateBookingRequest request)
     {
